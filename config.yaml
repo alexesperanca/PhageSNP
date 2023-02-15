@@ -1,0 +1,7 @@
+entrez:
+  email: "pg45963@uminho.pt"
+  term: "staphylococcus phage"
+  database: "protein"
+  number_seq_retrieved: 2
+
+keywords: ["tail fiber", "receptor", "tail spike"]
