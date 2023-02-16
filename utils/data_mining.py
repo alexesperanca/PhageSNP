@@ -2,6 +2,9 @@ from Bio import Entrez, SeqIO
 import pprint
 
 
+SEQS_SAVE_FILE = "./data/rpb_proteins.txt"
+
+
 def term_search(database: str, term: str, email: str, ret_max: int = None) -> list:
     """Retrieve all gene IDs from a given search term.
 
@@ -41,3 +44,10 @@ def filter_proteins(protein_ids: list, keywords: list):
         print()
 
     pprint.pprint(gene_protein)
+    save_protein_seqs(gene_protein)
+    
+
+def save_protein_seqs(data):
+    file = open(SEQS_SAVE_FILE, "w")
+    for protein_id, protein_seq in data.items():
+        file.write("> " + protein_id + "\n" + str(protein_seq) + "\n\n")
