@@ -18,7 +18,7 @@ def main():
 
     # Search all the gene IDs
     protein_ids = data_mining.term_search(database, term, email, number_seq_retrieved)
-    print(data_mining.get_correct_genes(protein_ids, keywords))
+    data_mining.filter_proteins(protein_ids, keywords)
 
 
 if __name__ == "__main__":

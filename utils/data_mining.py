@@ -22,16 +22,22 @@ def term_search(database: str, term: str, email: str, ret_max: int = None) -> li
     return record["IdList"]
 
 
-def get_correct_genes(protein_ids: list, keywords: list):
+def filter_proteins(protein_ids: list, keywords: list):
     gene_protein = {}
     for protein_id in protein_ids:
         handle = Entrez.efetch(db="protein", id=protein_id, rettype="fasta", retmode="text")
         protein_record = SeqIO.read(handle, "fasta")
-        print(protein_record)
-
+        gene_descriptions = protein_record.description
 
         # Verify if any of the keywords exists in the description, if not continue
-        # if not any(keyword in gene_descriptions for keyword in keywords):
-        #     continue
+        if not any(keyword in gene_descriptions for keyword in keywords):
+            continue
+        
+        gene_protein[protein_record.id] = protein_record.seq
+        
+        print(protein_record)
+        print()
+        print("--------------------||--------------------")
+        print()
 
     pprint.pprint(gene_protein)
