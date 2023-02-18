@@ -133,10 +133,17 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
             end = value.location.end
             dna_seq = sequence[start:end]
 
-            # Get the protein information
-            protein_id = value.qualifiers["protein_id"][0]
-            protein_seq = value.qualifiers["translation"][0]
-            gene_descriptions = ", ".join(desc for desc in value.qualifiers["product"])
+            # Get the protein information, if does not exist, skip
+            try:
+                protein_id = value.qualifiers["protein_id"][0]
+                protein_seq = value.qualifiers["translation"][0]
+            except Exception as e:
+                print(e)
+                continue
+            
+            # Get the product description, may not exist -> Will pass in the next if condition
+            product_description = value.qualifiers.get("product", [])
+            gene_descriptions = ", ".join(desc for desc in product_description)
 
             # Verify if any of the keywords exists in the description, if not continue
             if not any(keyword in gene_descriptions for keyword in keywords):
@@ -159,8 +166,8 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
             print("--------------------||--------------------")
 
     pprint.pprint(proteins_data)
-    print("\nNUMBER OF ERRORS=", count_errors)
-    print("\nNUMBER OF SEQUENCES=", len(gene_data))
+    print("\nNUMBER OF ERRORS:", count_errors)
+    print("\nNUMBER OF SEQUENCES:", len(gene_data))
     save_protein_seqs(proteins_data)
     write_excel(gene_data)
 
@@ -177,8 +184,8 @@ def save_protein_seqs(data: dict):
 
     # Write content
     for protein_id, info in data.items():
-        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}")
-        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}")
+        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}\n\n")
+        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}\n\n")
 
     # Close files
     protein_file.close()
