@@ -1,8 +1,12 @@
 from Bio import Entrez, SeqIO
+import pandas as pd
 import pprint
 
 
-SEQS_SAVE_FILE = "./data/rpb_proteins.txt"
+PROTEINS_SAVE_FILE = "./data/rpb_proteins.txt"
+DNA_SAVE_FILE = "./data/rpb_dna.txt"
+EXCEL_OUTPUT_FILE = "./data/RBPs_Data.xlsx"
+
 
 def multiple_term_search(database: str, term: str, email: str, ret_max: int):
     """Controller of term_search function to retrieve multiple calls.
@@ -16,20 +20,32 @@ def multiple_term_search(database: str, term: str, email: str, ret_max: int):
     webenv = None
     query_key = None
     retstart = 0
-    all_protein_ids = []
-    
+    all_dna_ids = []
     while True:
-        protein_ids, webenv, query_key = term_search(database, term, email, ret_max, webenv, query_key, retstart)
+        dna_ids, webenv, query_key = term_search(
+            database, term, email, ret_max, webenv, query_key, retstart
+        )
         retstart += ret_max
-        print("REPEATED ", any(protein_id in all_protein_ids for protein_id in protein_ids))
-        if not protein_ids:
+        print(
+            "REPEATED ",
+            any(dna_id in all_dna_ids for dna_id in dna_ids),
+        )
+        if not dna_ids:
             break
-        all_protein_ids = all_protein_ids + protein_ids
+        all_dna_ids = all_dna_ids + dna_ids
 
-    return all_protein_ids
+    return all_dna_ids
 
 
-def term_search(database: str, term: str, email: str, ret_max: int, webenv: str = None, query_key: int = None, retstart: int = 0) -> tuple:
+def term_search(
+    database: str,
+    term: str,
+    email: str,
+    ret_max: int,
+    webenv: str = None,
+    query_key: int = None,
+    retstart: int = 0,
+) -> tuple:
     """Retrieve all gene IDs from a given search term.
 
     Args:
@@ -39,6 +55,7 @@ def term_search(database: str, term: str, email: str, ret_max: int, webenv: str 
         ret_max (int): Maximum IDs retrieval.
         webenv (str, optional): Previous Entrez Web environment. Defaults to None.
         query_key (int, optional): Integer value to specify which previous UID lists have been given. Defaults to None.
+        retstart (int, optional): Defines the value where to start the search results. Defaults to 0.
 
     Returns:
         tuple: Gene IDs retrieved, Entrez Web environment, and integer value to specify which UID lists have been given.
@@ -46,48 +63,133 @@ def term_search(database: str, term: str, email: str, ret_max: int, webenv: str 
     Entrez.email = email
     # Check https://www.ncbi.nlm.nih.gov/books/NBK25499/#chapter4.ESearch to retrieve more than 10000 IDs
     handle = Entrez.esearch(
-        db=database, term=term, rettype="gb", retmode="text", retstart=retstart, retmax=ret_max, webenv=webenv, query_key=query_key, usehistory="y"
+        db=database,
+        term=term,
+        rettype="gb",
+        retmode="text",
+        retstart=retstart,
+        retmax=ret_max,
+        webenv=webenv,
+        query_key=query_key,
+        usehistory="y",
     )
     record = Entrez.read(handle)
     handle.close()
-    # print(record)
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def filter_proteins(protein_ids: list, keywords: list):
+def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins.
 
     Args:
-        protein_ids (list): Proteins IDs retrieved.
+        database (str): Database to search from.
+        dna_ids (list): DNA IDs retrieved.
         keywords (list): Keywords that indicate Receptor Binding Proteins.
+        genus (str): Genus to filter the sequences.
     """
-    protein_data = {}
-    for protein_id in protein_ids:
-        handle = Entrez.efetch(db="protein", id=protein_id, rettype="fasta", retmode="text")
-        
-        protein_record = SeqIO.read(handle, "fasta")
-        gene_descriptions = protein_record.description
+    # List for Excel construction
+    gene_data = []
 
-        # Verify if any of the keywords exists in the description, if not continue
-        if not any(keyword in gene_descriptions for keyword in keywords):
+    # List for .txt files construction
+    proteins_data = {}
+
+    # Counter for error identification
+    count_errors = 0
+
+    for dna_id in dna_ids:
+        try:
+            handle = Entrez.efetch(db=database, id=dna_id, rettype="gb", retmode="text")
+        except Exception as _:
+            print("\Sequence ID Error=", dna_id)
+            count_errors += 1
             continue
-        
-        protein_data[protein_record.id] = (gene_descriptions, protein_record.seq)
-        
-        print(protein_record)
-        print("--------------------||--------------------")
 
-    pprint.pprint(protein_data)
-    save_protein_seqs(protein_data)
-    
+        # Get the genome information
+        sequence_record = SeqIO.read(handle, "gb")
+        annotations = sequence_record.annotations
+        sequence = sequence_record.seq
+        genome_id = sequence_record.id
+        organism = annotations["organism"]
+        phage_dna_details = annotations["molecule_type"] + " " + annotations["topology"]
+        taxonomy = ", ".join(taxo for taxo in annotations["taxonomy"])
+
+        # If we are not getting data from the desired genus, skip
+        if genus not in organism.lower():
+            continue
+
+        gene_descriptions = ""
+        for value in sequence_record.features:
+            # If does not codify a protein, skip
+            if value.type != "CDS":
+                continue
+
+            # Get the gene ID for maintenance
+            gene_id = value.qualifiers.get("db_xref", None)
+            if gene_id != None:
+                gene_id = gene_id[0].split(":")[1]
+
+            # Get the DNA sequence of the corresponding CDS
+            start = value.location.start
+            end = value.location.end
+            dna_seq = sequence[start:end]
+
+            # Get the protein information
+            protein_id = value.qualifiers["protein_id"][0]
+            protein_seq = value.qualifiers["translation"][0]
+            gene_descriptions = ", ".join(desc for desc in value.qualifiers["product"])
+
+            # Verify if any of the keywords exists in the description, if not continue
+            if not any(keyword in gene_descriptions for keyword in keywords):
+                continue
+
+            # Save the data
+            proteins_data[protein_id] = (gene_descriptions, protein_seq, dna_seq)
+            info = {
+                "Protein ID": protein_id,
+                "Gene ID": gene_id,
+                "Genome ID": genome_id,
+                "Description": gene_descriptions,
+                "Phage": organism,
+                "Phage DNA Details": phage_dna_details,
+                "Taxonomy": taxonomy,
+            }
+            gene_data.append(info)
+
+            print(info)
+            print("--------------------||--------------------")
+
+    pprint.pprint(proteins_data)
+    print("\nNUMBER OF ERRORS=", count_errors)
+    print("\nNUMBER OF SEQUENCES=", len(gene_data))
+    save_protein_seqs(proteins_data)
+    write_excel(gene_data)
+
 
 def save_protein_seqs(data: dict):
-    """Save protein sequences in a file text.
+    """Save protein and DNA sequences in a file text.
 
     Args:
-        data (dict): Protein information.
+        data (dict): Gene information.
     """
-    file = open(SEQS_SAVE_FILE, "w")
-    for _, protein_seq in data.items():
-        file.write("> " + protein_seq[0] + "\n" + str(protein_seq[1]) + "\n\n")
-    file.close()
+    # Open files
+    protein_file = open(PROTEINS_SAVE_FILE, "w")
+    dna_file = open(DNA_SAVE_FILE, "w")
+
+    # Write content
+    for protein_id, info in data.items():
+        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}")
+        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}")
+
+    # Close files
+    protein_file.close()
+    dna_file.close()
+
+
+def write_excel(data: list):
+    """Create an Excel file with the list of dictionaries passed.
+
+    Args:
+        data (list): List of dictionaries.
+    """
+    df = pd.DataFrame.from_dict(data)
+    df.to_excel(EXCEL_OUTPUT_FILE)
