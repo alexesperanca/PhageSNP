@@ -161,11 +161,11 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     pprint.pprint(proteins_data)
     print("\nNUMBER OF ERRORS=", count_errors)
     print("\nNUMBER OF SEQUENCES=", len(gene_data))
-    save_protein_seqs(proteins_data)
+    save_all_seqs(proteins_data)
     write_excel(gene_data)
 
 
-def save_protein_seqs(data: dict):
+def save_all_seqs(data: dict):
     """Save protein and DNA sequences in a file text.
 
     Args:
