@@ -4,5 +4,8 @@ entrez:
   database: "nucleotide"
   number_seq_retrieved: 10000
 
+uniprot:
+  file_query_path: "data\\download\\uniprot-compressed_true_download_true_format_json_query__28_22staphy-2023.02.22-17.17.50.12.json" 
+
 keywords: ["fiber", "receptor binding", "spike"]
 genus: "staphylococcus"

@@ -1,6 +1,7 @@
-from Bio import Entrez, SeqIO
 import pandas as pd
 import pprint
+import json
+from Bio import Entrez, SeqIO
 
 
 PROTEINS_SAVE_FILE = "./data/rpb_proteins.txt"
@@ -8,7 +9,7 @@ DNA_SAVE_FILE = "./data/rpb_dna.txt"
 EXCEL_OUTPUT_FILE = "./data/RBPs_Data.xlsx"
 
 
-def multiple_term_search(database: str, term: str, email: str, ret_max: int):
+def multiple_entrez_search(database: str, term: str, email: str, ret_max: int):
     """Controller of term_search function to retrieve multiple calls.
 
     Args:
@@ -163,6 +164,46 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     print("\nNUMBER OF SEQUENCES=", len(gene_data))
     save_all_seqs(proteins_data)
     write_excel(gene_data)
+
+
+def _get_protein_description(protein_description_data: dict):
+    full_description = ""
+    for key, value in protein_description_data.items():
+        # Avoid "flag" key
+        if key == "flag":
+            continue
+
+        # If facing the directly the recommendedName for the protein, add string
+        if type(value) == dict:
+            full_description += value["fullName"]["value"] + " "
+            continue
+
+        # Get "includes" and "alternativeNames" keys
+        for entry in value:
+            if "fullName" in entry.keys():
+                full_description += entry["fullName"]["value"] + " "
+            else:
+                full_description += entry["recommendedName"]["fullName"]["value"] + " "
+    return full_description
+
+
+def uniprot_search(file_path: str, keywords: list, added_prot_ids: list):
+    # FIXME: Finish protein verification and adding in Excel and .txt files
+    # FIXME: Verification of already added ids
+    # Load the data
+    file = open(file_path, "r").read()
+    data = json.loads(file)["results"]
+    for protein_data in data:
+        # Get the data for protein information
+        protein_description = _get_protein_description(
+            protein_data["proteinDescription"]
+        )
+        # Verify if any of the keywords exists in the description, if not continue
+        if not any(keyword in protein_description for keyword in keywords):
+            continue
+
+        print(protein_description)
+        print()
 
 
 def save_all_seqs(data: dict):

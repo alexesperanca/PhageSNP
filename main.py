@@ -1,5 +1,5 @@
 import yaml
-from utils import data_mining
+from utils import data_mining, read_file
 
 
 def main():
@@ -8,18 +8,23 @@ def main():
         config = yaml.safe_load(file)
 
     entrez_config = config["entrez"]
-    database, term, email, number_seq_retrieved, keywords, genus = (
+    uniprot_config = config["uniprot"]
+    database, term, email, number_seq_retrieved, keywords, genus, uniprot_file_path = (
         entrez_config["database"],
         entrez_config["term"],
         entrez_config["email"],
         entrez_config["number_seq_retrieved"],
         config["keywords"],
         config["genus"],
+        uniprot_config["file_query_path"]
     )
 
-    # Search all the gene IDs
-    dna_ids = data_mining.multiple_term_search(database, term, email, number_seq_retrieved)
-    data_mining.filter_sequences(database, dna_ids, keywords, genus)
+    # Search all the gene IDs and save data
+    # dna_ids = data_mining.multiple_entrez_search(database, term, email, number_seq_retrieved)
+    # data_mining.filter_sequences(database, dna_ids, keywords, genus)
+
+    uniprot_data = data_mining.uniprot_search(uniprot_file_path, keywords)
+    # read_file.read_txt_file("data\\rpb_proteins.txt")
 
 
 if __name__ == "__main__":
