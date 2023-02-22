@@ -177,8 +177,8 @@ def save_protein_seqs(data: dict):
 
     # Write content
     for protein_id, info in data.items():
-        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}")
-        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}")
+        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}\n\n")
+        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}\n\n")
 
     # Close files
     protein_file.close()
