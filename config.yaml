@@ -1,7 +1,7 @@
 entrez:
   email: "pg45963@uminho.pt"
   term: "staphylococcus phage"
-  database: "protein"
+  database: "nucleotide"
   number_seq_retrieved: 10000
 
 keywords: ["fiber", "receptor binding", "spike"]
