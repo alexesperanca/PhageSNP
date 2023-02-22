@@ -3,9 +3,9 @@ import pandas as pd
 import pprint
 
 
-PROTEINS_SAVE_FILE = "./data/rpb_proteins_v02.txt"
-DNA_SAVE_FILE = "./data/rpb_dna_v02.txt"
-EXCEL_OUTPUT_FILE = "./data/RBPs_Data_v02.xlsx"
+PROTEINS_SAVE_FILE = "./data/rpb_proteins.txt"
+DNA_SAVE_FILE = "./data/rpb_dna.txt"
+EXCEL_OUTPUT_FILE = "./data/RBPs_Data.xlsx"
 
 
 def multiple_term_search(database: str, term: str, email: str, ret_max: int):
@@ -78,12 +78,12 @@ def term_search(
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def filter_sequences(database: str, protein_ids: list, keywords: list, genus: str):
+def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins.
 
     Args:
         database (str): Database to search from.
-        protein_ids (list): Protein IDs retrieved.
+        dna_ids (list): DNA IDs retrieved.
         keywords (list): Keywords that indicate Receptor Binding Proteins.
         genus (str): Genus to filter the sequences.
     """
@@ -91,112 +91,86 @@ def filter_sequences(database: str, protein_ids: list, keywords: list, genus: st
     gene_data = []
 
     # List for .txt files construction
-    seqs_data = {}
+    proteins_data = {}
 
     # Counter for error identification
     count_errors = 0
 
-    for protein_id in protein_ids:
+    for dna_id in dna_ids:
         try:
-            handle = Entrez.efetch(
-                db=database, id=protein_id, rettype="gb", retmode="text"
-            )
+            handle = Entrez.efetch(db=database, id=dna_id, rettype="gb", retmode="text")
         except Exception as _:
-            print("\Protein ID Error=", protein_id)
+            print("\Sequence ID Error=", dna_id)
             count_errors += 1
             continue
 
-        # Get the sequence record
+        # Get the genome information
         sequence_record = SeqIO.read(handle, "gb")
-
-        # Obtain the import information
         annotations = sequence_record.annotations
-        final_protein_id = sequence_record.id
-        protein_seq = sequence_record.seq
-        description = sequence_record.description
+        sequence = sequence_record.seq
+        genome_id = sequence_record.id
         organism = annotations["organism"]
+        phage_dna_details = annotations["molecule_type"] + " " + annotations["topology"]
         taxonomy = ", ".join(taxo for taxo in annotations["taxonomy"])
 
         # If we are not getting data from the desired genus, skip
-        # Verify if any of the keywords exists in the description, if not continue
-        if genus not in organism.lower() or not any(
-            keyword in description for keyword in keywords
-        ):
+        if genus not in organism.lower():
             continue
 
+        gene_descriptions = ""
         for value in sequence_record.features:
             # If does not codify a protein, skip
-            if value.type == "CDS":
-                # Get the DNA ID and sequence
-                dna_id, dna_seq = get_dna_sequence(value.qualifiers["coded_by"])
+            if value.type != "CDS":
+                continue
 
-            # Obtain the Phage host
-            elif value.type == "source":
-                host = value.qualifiers.get("host", [None])[0]
+            # Get the gene ID for maintenance
+            gene_id = value.qualifiers.get("db_xref", None)
+            if gene_id != None:
+                gene_id = gene_id[0].split(":")[1]
 
-        # If no DNA info, skip
-        if not dna_id or not dna_seq:
-            print("Error in DNA info search.")
-            continue
+            # Get the DNA sequence of the corresponding CDS
+            start = value.location.start
+            end = value.location.end
+            dna_seq = sequence[start:end]
 
-        # Save the data
-        seqs_data[final_protein_id] = (description, protein_seq, dna_seq)
-        info = {
-            "Protein ID": final_protein_id,
-            "Genome ID": dna_id,
-            "Description": description,
-            "Phage": organism,
-            "Taxonomy": taxonomy,
-            "Host": host,
-        }
-        gene_data.append(info)
+            # Get the protein information
+            protein_id = value.qualifiers["protein_id"][0]
+            protein_seq = value.qualifiers["translation"][0]
+            gene_descriptions = ", ".join(desc for desc in value.qualifiers["product"])
 
-        print(info)
-        print("--------------------||--------------------")
+            # Verify if any of the keywords exists in the description, if not continue
+            if not any(keyword in gene_descriptions for keyword in keywords):
+                continue
 
-    pprint.pprint(seqs_data)
-    print("\nNUMBER OF ERRORS:", count_errors)
-    print("\nNUMBER OF SEQUENCES:", len(gene_data))
-    save_protein_seqs(seqs_data)
+            # Save the data
+            proteins_data[protein_id] = (gene_descriptions, protein_seq, dna_seq)
+            info = {
+                "Protein ID": protein_id,
+                "Gene ID": gene_id,
+                "Genome ID": genome_id,
+                "Description": gene_descriptions,
+                "Phage": organism,
+                "Phage DNA Details": phage_dna_details,
+                "Taxonomy": taxonomy,
+            }
+            gene_data.append(info)
+
+            print(info)
+            print("--------------------||--------------------")
+
+    pprint.pprint(proteins_data)
+    print("\nNUMBER OF ERRORS=", count_errors)
+    print("\nNUMBER OF SEQUENCES=", len(gene_data))
+    save_protein_seqs(proteins_data)
     write_excel(gene_data)
 
 
-def get_dna_sequence(gb_info: list) -> tuple:
-    """Get the DNA sequence from the information obtained by the GenBank.
-
-    Args:
-        gb_info (list): GenBank information.
-
-    Returns:
-        tuple: DNA ID and DNA sequence.
-    """
-    # Get the DNA information and sequence positions
-    dna_id = gb_info[0].split(":")[0]
-    seq_idx = gb_info[0].split(":")[1]
-    start_idx, end_idx = seq_idx.split("..")
-
-    # Search for the ID
-    try:
-        handle = Entrez.efetch(
-            db="nucleotide", id=dna_id, rettype="fasta", retmode="text"
-        )
-    except Exception as e:
-        print("\DNA ID Error=", dna_id)
-        return None, None
-
-    sequence_record = SeqIO.read(handle, "fasta")
-    return dna_id, sequence_record.seq[int(start_idx) : int(end_idx)]
-
-
-def save_protein_seqs(data: dict, write_type: str = "w"):
+def save_protein_seqs(data: dict):
     """Save protein and DNA sequences in a file text.
 
     Args:
         data (dict): Gene information.
-        write_type (str): Writing type of the text. Defaults to "w".
     """
-    assert write_type in ["w", "a"], "Writing type defined invalid."
-
     # Open files
     protein_file = open(PROTEINS_SAVE_FILE, "w")
     dna_file = open(DNA_SAVE_FILE, "w")
