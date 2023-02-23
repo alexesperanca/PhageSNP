@@ -187,13 +187,27 @@ def _get_protein_description(protein_description_data: dict):
     return full_description
 
 
+def _get_protein_id(proteinReferencesData: list):
+    for database in proteinReferencesData:
+        properties = database["properties"]
+        if properties[0]["key"] == "ProteinId":
+            return properties[0]["value"]
+
+
 def uniprot_search(file_path: str, keywords: list, added_prot_ids: list):
     # FIXME: Finish protein verification and adding in Excel and .txt files
-    # FIXME: Verification of already added ids
     # Load the data
     file = open(file_path, "r").read()
     data = json.loads(file)["results"]
     for protein_data in data:
+        # Get the protein ID
+        protein_id = _get_protein_id(protein_data["uniProtKBCrossReferences"])
+
+        # If protein ID already added, continue
+        if protein_id in added_prot_ids:
+            print("REPEATED")
+            continue
+
         # Get the data for protein information
         protein_description = _get_protein_description(
             protein_data["proteinDescription"]

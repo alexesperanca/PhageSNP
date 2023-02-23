@@ -23,7 +23,10 @@ def main():
     # dna_ids = data_mining.multiple_entrez_search(database, term, email, number_seq_retrieved)
     # data_mining.filter_sequences(database, dna_ids, keywords, genus)
 
-    uniprot_data = data_mining.uniprot_search(uniprot_file_path, keywords)
+    
+    excel_data = read_file.read_excel_file("data\\RBPs_Data.xlsx")
+    added_prot_ids = list(zip(*(excel_data)))[1]
+    uniprot_data = data_mining.uniprot_search(uniprot_file_path, keywords, added_prot_ids)
     # read_file.read_txt_file("data\\rpb_proteins.txt")
 
 
