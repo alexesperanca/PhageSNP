@@ -166,7 +166,100 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     write_excel(gene_data)
 
 
-def _get_protein_description(protein_description_data: dict):
+def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: str):
+    # FIXME: Finish writing the sequences in the .txt and add to the Excel
+    # Load the data
+    Entrez.email = email
+    file = open(file_path, "r").read()
+    data = json.loads(file)["results"]
+    for protein_data in data:
+        # Get the data for protein information
+        protein_description = _get_protein_description(
+            protein_data["proteinDescription"]
+        )
+
+        # Verify if any of the keywords exists in the description, if not continue
+        if not any(keyword in protein_description for keyword in keywords):
+            continue
+
+        # Get the protein ID
+        protein_id, gene_id, genome_id = _get_protein_ids_info(
+            protein_data["uniProtKBCrossReferences"]
+        )
+
+        # If protein ID already added, continue
+        if protein_id in added_prot_ids:
+            continue
+
+        # Get the rest of the relevant information
+        protein_seq = protein_data["sequence"]["value"]
+        phage = protein_data["organism"]["scientificName"]
+        taxonomy = ", ".join(lineage for lineage in protein_data["organism"]["lineage"])
+        dna_id, dna_seq = _get_dna_seq(protein_id)
+        print(protein_id)
+        print(protein_seq)
+        print(dna_id)
+        print(dna_seq)
+        print()
+
+
+def _get_dna_seq(protein_id: str) -> tuple:
+    """Search for the DNA Sequence and ID through the protein ID found. Efetch the protein ID information and get the coding details. Hereon, efetch the DNA details and retrieve the DNA ID and sequence.
+
+    Args:
+        protein_id (str): Protein ID
+
+    Returns:
+        tuple: DNA ID and DNA sequence.
+    """
+    # Efetch the protein ID details
+    handle = Entrez.efetch(db="protein", id=protein_id, rettype="gb", retmode="text")
+    sequence_record = SeqIO.read(handle, "gb")
+    coded_by = None
+    for value in sequence_record.features:
+        # If does not codify a protein, skip
+        if value.type != "CDS":
+            continue
+        coded_by = value.qualifiers["coded_by"]
+
+    # If no data found, skip
+    if not coded_by:
+        return None, None
+
+    # Get the DNA information and sequence positions
+    dna_id = coded_by[0].split(":")[0]
+    seq_idx = coded_by[0].split(":")[1]
+    start_idx, end_idx = seq_idx.split("..")
+    
+    # If the string obtained has this word, we get only the ID
+    if "complement" in dna_id:
+        dna_id = dna_id.split("(")[1]
+        end_idx = end_idx.split(")")[0]
+
+
+    # Search for the ID
+    try:
+        handle = Entrez.efetch(
+            db="nucleotide", id=dna_id, rettype="fasta", retmode="text"
+        )
+
+    except Exception as e:
+        print("\DNA ID Error=", dna_id)
+        return None, None
+
+    sequence_record = SeqIO.read(handle, "fasta")
+    return dna_id, sequence_record.seq[int(start_idx) : int(end_idx)]
+
+
+def _get_protein_description(protein_description_data: dict) -> str:
+    """Get the protein description of the dictionary protein information.
+
+    Args:
+        protein_description_data (dict): Dictionary protein information.
+
+    Returns:
+        str: Protein description string.
+    """
     full_description = ""
     for key, value in protein_description_data.items():
         # Avoid "flag" key
@@ -187,37 +280,40 @@ def _get_protein_description(protein_description_data: dict):
     return full_description
 
 
-def _get_protein_id(proteinReferencesData: list):
+def _get_protein_ids_info(proteinReferencesData: list) -> tuple:
+    """Get the protein ID, gene ID, and genome ID from the list protein information.
+
+    Args:
+        proteinReferencesData (list): List protein information.
+
+    Returns:
+        tuple: Protein ID, Gene ID and Genome ID.
+    """
+    protein_id = None
+    gene_id = None
+    genome_id = None
     for database in proteinReferencesData:
+        # Get the gene ID
+        if database["database"] == "GeneID":
+            gene_id = database["id"]
+            continue
+
+        # Get the genome ID
+        if database["database"] == "RefSeq":
+            # Probably only 1 genome associated in the properties, then we get the first member
+            genome_id = database["properties"][0]["value"]
+            continue
+
+        # Search for the protein ID
         properties = database["properties"]
         if properties[0]["key"] == "ProteinId":
-            return properties[0]["value"]
+            protein_id = properties[0]["value"]
 
+    # If genome_id not found through the desired way, we get the ID associated to the EMBL
+    if not genome_id:
+        genome_id = proteinReferencesData[0]["id"]
 
-def uniprot_search(file_path: str, keywords: list, added_prot_ids: list):
-    # FIXME: Finish protein verification and adding in Excel and .txt files
-    # Load the data
-    file = open(file_path, "r").read()
-    data = json.loads(file)["results"]
-    for protein_data in data:
-        # Get the protein ID
-        protein_id = _get_protein_id(protein_data["uniProtKBCrossReferences"])
-
-        # If protein ID already added, continue
-        if protein_id in added_prot_ids:
-            print("REPEATED")
-            continue
-
-        # Get the data for protein information
-        protein_description = _get_protein_description(
-            protein_data["proteinDescription"]
-        )
-        # Verify if any of the keywords exists in the description, if not continue
-        if not any(keyword in protein_description for keyword in keywords):
-            continue
-
-        print(protein_description)
-        print()
+    return protein_id, gene_id, genome_id
 
 
 def save_all_seqs(data: dict):
