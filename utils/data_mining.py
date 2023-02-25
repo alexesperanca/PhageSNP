@@ -79,7 +79,7 @@ def term_search(
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
+def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -> tuple:
     """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins.
 
     Args:
@@ -87,11 +87,14 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
         dna_ids (list): DNA IDs retrieved.
         keywords (list): Keywords that indicate Receptor Binding Proteins.
         genus (str): Genus to filter the sequences.
+    
+    Returns:
+        tuple: List of protein information and dictionary with the Protein and DNA sequences.
     """
     # List for Excel construction
     gene_data = []
 
-    # List for .txt files construction
+    # Dictionary for .txt files construction
     proteins_data = {}
 
     # Counter for error identification
@@ -162,16 +165,27 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str):
     pprint.pprint(proteins_data)
     print("\nNUMBER OF ERRORS=", count_errors)
     print("\nNUMBER OF SEQUENCES=", len(gene_data))
-    save_all_seqs(proteins_data)
-    write_excel(gene_data)
+    # save_text(proteins_data)
+    # write_excel(gene_data)
+    return gene_data, proteins_data
 
 
 def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: str):
-    # FIXME: Finish writing the sequences in the .txt and add to the Excel
     # Load the data
     Entrez.email = email
     file = open(file_path, "r").read()
     data = json.loads(file)["results"]
+    print("Total Number of Proteins Analyzed:", len(data))
+
+    # List for Excel information condensation
+    uniprot_res = []
+
+    # Dictionary for .txt files construction
+    proteins_data = {}
+
+    # Counter for the number of protein IDs repeated
+    count_rep = 0
+
     for protein_data in data:
         # Get the data for protein information
         protein_description = _get_protein_description(
@@ -189,6 +203,7 @@ def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: 
 
         # If protein ID already added, continue
         if protein_id in added_prot_ids:
+            count_rep += 1
             continue
 
         # Get the rest of the relevant information
@@ -196,11 +211,30 @@ def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: 
         phage = protein_data["organism"]["scientificName"]
         taxonomy = ", ".join(lineage for lineage in protein_data["organism"]["lineage"])
         dna_id, dna_seq = _get_dna_seq(protein_id)
-        print(protein_id)
-        print(protein_seq)
-        print(dna_id)
-        print(dna_seq)
-        print()
+
+        # Save the data
+        proteins_data[protein_id] = (protein_description, protein_seq, dna_seq)
+        info = {
+            "Protein ID": protein_id,
+            "Gene ID": gene_id,
+            "Genome ID": genome_id,
+            "Description": protein_description,
+            "Phage": phage,
+            "Phage DNA Details": None,
+            "Taxonomy": taxonomy,
+        }
+        uniprot_res.append(info)
+
+        print(info)
+        print("--------------------||--------------------")
+
+    print("NUMBER OF REPEATED PROTEIN IDs:", count_rep)
+    print("TOTAL OF SEQUENCES:", len(uniprot_res))
+
+    # Save the sequences
+    # save_text(proteins_data, "a")
+
+    return uniprot_res, proteins_data
 
 
 def _get_dna_seq(protein_id: str) -> tuple:
@@ -230,12 +264,11 @@ def _get_dna_seq(protein_id: str) -> tuple:
     dna_id = coded_by[0].split(":")[0]
     seq_idx = coded_by[0].split(":")[1]
     start_idx, end_idx = seq_idx.split("..")
-    
+
     # If the string obtained has this word, we get only the ID
     if "complement" in dna_id:
         dna_id = dna_id.split("(")[1]
         end_idx = end_idx.split(")")[0]
-
 
     # Search for the ID
     try:
@@ -316,15 +349,17 @@ def _get_protein_ids_info(proteinReferencesData: list) -> tuple:
     return protein_id, gene_id, genome_id
 
 
-def save_all_seqs(data: dict):
+def save_text(data: dict, type: str = "w"):
     """Save protein and DNA sequences in a file text.
 
     Args:
         data (dict): Gene information.
+        type (str): Text writing type. Defaults to "w".
     """
+    assert type in ["w", "a"], "Writing type defined is invalid!"
     # Open files
-    protein_file = open(PROTEINS_SAVE_FILE, "w")
-    dna_file = open(DNA_SAVE_FILE, "w")
+    protein_file = open(PROTEINS_SAVE_FILE, type)
+    dna_file = open(DNA_SAVE_FILE, type)
 
     # Write content
     for protein_id, info in data.items():

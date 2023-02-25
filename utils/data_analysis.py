@@ -1,2 +1,36 @@
+import re
+
+
 def verify_sequences(sequences: dict):
+    res = {}
+    added_seqs = []
+
+    for protein_id, sequence in sequences.items():
+        # Boolean to check if we should add the sequence or not
+        add = True
+        sequence = str(sequence)
+
+        # Check the other sequences
+        for new_id, new_seq in sequences.items():
+            new_seq = str(new_seq)
+
+            # If the same ID, skip
+            if protein_id == new_id:
+                continue
+
+            # Verify if the sequences match or is contained in other
+            if re.search(sequence, new_seq):
+                add = False
+                # If sequence not added and not contained in other
+                if new_seq not in added_seqs and not any(
+                    new_seq in added_seq for added_seq in added_seqs
+                ):
+                    res[new_id] = new_seq
+                    added_seqs.append(new_seq)
+                    break
+
+        if add:
+            res[protein_id] = sequence
+            added_seqs.append(sequence)
+
     return
