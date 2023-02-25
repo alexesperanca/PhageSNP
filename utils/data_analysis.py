@@ -1,7 +1,15 @@
 import re
 
 
-def verify_sequences(sequences: dict):
+def verify_sequences(sequences: dict) -> dict:
+    """Verify similar sequences and sequence truncations.
+
+    Args:
+        sequences (dict): All the sequences retrieved from the database.
+
+    Returns:
+        dict: Final dictionary of protein ID and sequence.
+    """
     res = {}
     added_seqs = []
 
@@ -33,4 +41,4 @@ def verify_sequences(sequences: dict):
             res[protein_id] = sequence
             added_seqs.append(sequence)
 
-    return
+    return res

@@ -4,9 +4,9 @@ import json
 from Bio import Entrez, SeqIO
 
 
-PROTEINS_SAVE_FILE = "./data/rpb_proteins.txt"
-DNA_SAVE_FILE = "./data/rpb_dna.txt"
-EXCEL_OUTPUT_FILE = "./data/RBPs_Data.xlsx"
+PROTEINS_SAVE_FILE = "./data/rpb_proteins_v03.txt"
+DNA_SAVE_FILE = "./data/rpb_dna_v03.txt"
+EXCEL_OUTPUT_FILE = "./data/RBPs_Data_v03.xlsx"
 
 
 def multiple_entrez_search(database: str, term: str, email: str, ret_max: int):
@@ -79,15 +79,15 @@ def term_search(
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -> tuple:
-    """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins.
+def entrez_search(database: str, dna_ids: list, keywords: list, genus: str) -> tuple:
+    """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins with the Entrez search mechanism.
 
     Args:
         database (str): Database to search from.
         dna_ids (list): DNA IDs retrieved.
         keywords (list): Keywords that indicate Receptor Binding Proteins.
         genus (str): Genus to filter the sequences.
-    
+
     Returns:
         tuple: List of protein information and dictionary with the Protein and DNA sequences.
     """
@@ -99,6 +99,8 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -
 
     # Counter for error identification
     count_errors = 0
+
+    added_sequences = []
 
     for dna_id in dna_ids:
         try:
@@ -136,6 +138,12 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -
             start = value.location.start
             end = value.location.end
             dna_seq = sequence[start:end]
+            # Skip if keys not found
+            if any(
+                entry not in value.qualifiers.keys()
+                for entry in ["product", "protein_id", "translation"]
+            ):
+                continue
 
             # Get the protein information
             protein_id = value.qualifiers["protein_id"][0]
@@ -143,8 +151,14 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -
             gene_descriptions = ", ".join(desc for desc in value.qualifiers["product"])
 
             # Verify if any of the keywords exists in the description, if not continue
-            if not any(keyword in gene_descriptions for keyword in keywords):
+            if (
+                not any(keyword in gene_descriptions for keyword in keywords)
+                or protein_seq in added_sequences
+                or any(protein_seq in added_seq for added_seq in added_sequences)
+            ):
                 continue
+
+            added_sequences.append(protein_seq)
 
             # Save the data
             proteins_data[protein_id] = (gene_descriptions, protein_seq, dna_seq)
@@ -170,7 +184,25 @@ def filter_sequences(database: str, dna_ids: list, keywords: list, genus: str) -
     return gene_data, proteins_data
 
 
-def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: str):
+def uniprot_search(
+    file_path: str,
+    keywords: list,
+    added_prot_ids: list,
+    added_prot_seqs: list,
+    email: str,
+) -> tuple:
+    """Search of the protein information and sequence from the UniProt database.
+
+    Args:
+        file_path (str): File path of the JSON UniProt details.
+        keywords (list): Receptor Binding Protein suggestive keywords.
+        added_prot_ids (list): Previously obtained protein IDs.
+        added_prot_seqs (list): Previously obtained proteins sequences.
+        email (str): Email for Entrez usage.
+
+    Returns:
+        tuple: List of protein information and dictionary with the Protein and DNA sequences.
+    """
     # Load the data
     Entrez.email = email
     file = open(file_path, "r").read()
@@ -208,6 +240,15 @@ def uniprot_search(file_path: str, keywords: list, added_prot_ids: list, email: 
 
         # Get the rest of the relevant information
         protein_seq = protein_data["sequence"]["value"]
+
+        # If protein sequence already added, skip
+        if protein_seq in added_prot_seqs or any(
+            protein_seq in added_seq for added_seq in added_prot_seqs
+        ):
+            continue
+
+        added_prot_seqs.append(protein_seq)
+
         phage = protein_data["organism"]["scientificName"]
         taxonomy = ", ".join(lineage for lineage in protein_data["organism"]["lineage"])
         dna_id, dna_seq = _get_dna_seq(protein_id)
