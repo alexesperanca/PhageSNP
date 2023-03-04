@@ -115,6 +115,7 @@ def entrez_search(database: str, dna_ids: list, keywords: list, genus: str) -> t
 
         # Get the genome information
         sequence_record = SeqIO.read(handle, "gb")
+        print(sequence_record)
         annotations = sequence_record.annotations
         sequence = sequence_record.seq
         genome_id = sequence_record.id
@@ -131,7 +132,7 @@ def entrez_search(database: str, dna_ids: list, keywords: list, genus: str) -> t
             # If does not codify a protein, skip
             if value.type != "CDS":
                 continue
-
+            print(value)
             # Get the gene ID for maintenance
             gene_id = value.qualifiers.get("db_xref", None)
             if gene_id != None:
@@ -178,6 +179,7 @@ def entrez_search(database: str, dna_ids: list, keywords: list, genus: str) -> t
 
             print(info)
             print("--------------------||--------------------")
+        break
 
     pprint.pprint(proteins_data)
     print("\nNUMBER OF ERRORS=", count_errors)
