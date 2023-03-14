@@ -82,7 +82,9 @@ def term_search(
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def entrez_search(database: str, dna_ids: list, keywords: list, genus: str) -> tuple:
+def entrez_dna_search(
+    database: str, dna_ids: list, keywords: list, genus: str
+) -> tuple:
     """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins with the Entrez search mechanism.
 
     Args:
@@ -415,7 +417,7 @@ def run_blast(sequences: dict):
                     print(hsp.match[0:75] + "...")
                     print(hsp.sbjct[0:75] + "...")
                     print()
-        
+
         # pprint.pprint(hits)
         break
 
