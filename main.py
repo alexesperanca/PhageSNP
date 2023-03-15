@@ -1,5 +1,5 @@
 import yaml
-from utils import data_mining, read_file, data_analysis, conserved_domains
+from utils import data_mining, data_analysis, conserved_domains, rw_data
 
 
 def main():
@@ -30,9 +30,10 @@ def main():
     #     uniprot_file_path, keywords, added_prot_ids, added_prot_seqs, email
     # )
     
-    # protein_seqs = read_file.read_txt_file("C:\\Users\\alexa\\Desktop\\FACULDADE\\Mestrado\\2ano\\Tese\\PhageSNP\\data\\rpb_proteins_v03.txt")
-    
-    conserved_domains.extract_data_cd()
+    protein_seqs = rw_data.read_txt_file("C:\\Users\\alexa\\Desktop\\FACULDADE\\Mestrado\\2ano\\Tese\\PhageSNP\\data\\rpb_proteins_v03.txt")
+    added_ids = list(protein_seqs.keys())
+    sequences = list(protein_seqs.values())
+    conserved_domains.extract_data_cd(added_ids, sequences, genus, keywords)
 
 
 if __name__ == "__main__":

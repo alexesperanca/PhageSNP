@@ -6,9 +6,6 @@ from Bio.Blast import NCBIWWW
 from Bio.Blast import NCBIXML
 
 
-PROTEINS_SAVE_FILE = "./data/rpb_proteins_v03.txt"
-DNA_SAVE_FILE = "./data/rpb_dna_v03.txt"
-EXCEL_OUTPUT_FILE = "./data/RBPs_Data_v03.xlsx"
 E_VALUE_THRESH = 0.05
 
 
@@ -397,60 +394,29 @@ def _get_protein_ids_info(proteinReferencesData: list) -> tuple:
     return protein_id, gene_id, genome_id
 
 
-def run_blast(sequences: dict):
-    res = sequences
-    data = []
-    for id, sequence in sequences.items():
-        handle = NCBIWWW.qblast("blastp", "pdb", sequence, hitlist_size=5)
-        blast_records = NCBIXML.parse(handle)
+# FIXME: Unused function 
+# def run_blast(sequences: dict):
+#     res = sequences
+#     data = []
+#     for id, sequence in sequences.items():
+#         handle = NCBIWWW.qblast("blastp", "pdb", sequence, hitlist_size=5)
+#         blast_records = NCBIXML.parse(handle)
 
-        for blast_record in blast_records:
-            print(blast_record.descriptions)
-            for alignment in blast_record.alignments:
-                for hsp in alignment.hsps:
-                    # if hsp.expect < E_VALUE_THRESH:
-                    print("****Alignment****")
-                    print("sequence:", alignment.title)
-                    print("length:", alignment.length)
-                    print("e value:", hsp.expect)
-                    print(hsp.query[0:75] + "...")
-                    print(hsp.match[0:75] + "...")
-                    print(hsp.sbjct[0:75] + "...")
-                    print()
+#         for blast_record in blast_records:
+#             print(blast_record.descriptions)
+#             for alignment in blast_record.alignments:
+#                 for hsp in alignment.hsps:
+#                     # if hsp.expect < E_VALUE_THRESH:
+#                     print("****Alignment****")
+#                     print("sequence:", alignment.title)
+#                     print("length:", alignment.length)
+#                     print("e value:", hsp.expect)
+#                     print(hsp.query[0:75] + "...")
+#                     print(hsp.match[0:75] + "...")
+#                     print(hsp.sbjct[0:75] + "...")
+#                     print()
 
-        # pprint.pprint(hits)
-        break
+#         # pprint.pprint(hits)
+#         break
 
-    return res
-
-
-def save_text(data: dict, type: str = "w"):
-    """Save protein and DNA sequences in a file text.
-
-    Args:
-        data (dict): Gene information.
-        type (str): Text writing type. Defaults to "w".
-    """
-    assert type in ["w", "a"], "Writing type defined is invalid!"
-    # Open files
-    protein_file = open(PROTEINS_SAVE_FILE, type)
-    dna_file = open(DNA_SAVE_FILE, type)
-
-    # Write content
-    for protein_id, info in data.items():
-        protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}\n\n")
-        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}\n\n")
-
-    # Close files
-    protein_file.close()
-    dna_file.close()
-
-
-def write_excel(data: list):
-    """Create an Excel file with the list of dictionaries passed.
-
-    Args:
-        data (list): List of dictionaries.
-    """
-    df = pd.DataFrame.from_dict(data)
-    df.to_excel(EXCEL_OUTPUT_FILE)
+#     return res
