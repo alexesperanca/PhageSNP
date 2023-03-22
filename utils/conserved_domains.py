@@ -10,8 +10,8 @@ DOWNLOAD_FOLDER_PATH = "data/download"
 def extract_data_cd(added_ids: list, added_sequences: list, genus: str, keywords: list):
     Entrez.email = "pg45963@uminho.pt"
     accession_ids = read_accession_files()
+    c = 0
     for accession_id in accession_ids:
-        print(accession_id)
         # If already added, skip
         if accession_id in added_ids:
             continue
@@ -23,6 +23,9 @@ def extract_data_cd(added_ids: list, added_sequences: list, genus: str, keywords
         annotations = sequence_record.annotations
         description = sequence_record.description
         sequence = sequence_record.seq
+        
+        print(accession_id, "--> ", description)
+        print()
 
         # If not the desired genus or sequence added, skip
         if genus.lower() not in description.lower() or (
@@ -37,7 +40,11 @@ def extract_data_cd(added_ids: list, added_sequences: list, genus: str, keywords
 
         valid_protein = False
         for value in sequence_record.features:
-            value_details = value.qualifiers.get("note", [None])[0]
+            # If not a a product protein, skip
+            if value.type != "Protein":
+                continue
+            print(value)
+            value_details = value.qualifiers.get("product", [None])[0]
             if value_details and any(keyword in value_details for keyword in keywords):
                 valid_protein = True
 
@@ -57,7 +64,9 @@ def extract_data_cd(added_ids: list, added_sequences: list, genus: str, keywords
         print(info)
         print("--------------------||--------------------")
 
-        break
+        if c == 5:
+            break
+        c+=1
 
 
 def read_accession_files() -> list:
