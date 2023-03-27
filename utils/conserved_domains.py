@@ -5,71 +5,102 @@ from Bio.Blast import NCBIXML
 
 
 DOWNLOAD_FOLDER_PATH = "data/download"
+HYPOTHETICAL_PROTEIN_KEYWORD = "hypothetical"
+add_hypothetical = False
 
 
-def extract_data_cd(added_ids: list, added_sequences: list, genus: str, keywords: list):
-    Entrez.email = "pg45963@uminho.pt"
-    accession_ids = read_accession_files()
+def run_conserved_domains(
+    added_ids: list, added_sequences: list, genus: str, keywords: list, email: str
+):
+    Entrez.email = email
+    accession_ids = _read_accession_files()
+    cd_data = []
     c = 0
     for accession_id in accession_ids:
         # If already added, skip
         if accession_id in added_ids:
             continue
 
-        handle = Entrez.efetch(
-            db="protein", id=accession_id, rettype="gb", retmode="text"
-        )
-        sequence_record = SeqIO.read(handle, "gb")
-        annotations = sequence_record.annotations
-        description = sequence_record.description
-        sequence = sequence_record.seq
-        
-        print(accession_id, "--> ", description)
-        print()
+        # Get the data from the conserved domain
+        data = extract_data_cd(accession_id, added_sequences, genus, keywords)
 
-        # If not the desired genus or sequence added, skip
-        if genus.lower() not in description.lower() or (
-            sequence in added_sequences
-            or any(sequence in added_seq for added_seq in added_sequences)
+        # If no data returned, skip
+        if not data:
+            continue
+
+        cd_info, sequence = data
+        cd_data.append(cd_info)
+        added_sequences.append(sequence)
+        added_ids.append(accession_id)
+        c += 1
+
+    print("Number Sequences added:", c)
+    return
+
+
+def extract_data_cd(
+    accession_id: str, added_sequences: list, genus: str, keywords: list
+):
+    global add_hypothetical
+    handle = Entrez.efetch(db="protein", id=accession_id, rettype="gb", retmode="text")
+    sequence_record = SeqIO.read(handle, "gb")
+    annotations = sequence_record.annotations
+    description = sequence_record.description
+    sequence = sequence_record.seq
+
+    print()
+    print(accession_id, "=", description)
+
+    # If not the desired genus or sequence added, skip
+    if genus.lower() not in description.lower() or (
+        sequence in added_sequences
+        or any(sequence in added_seq for added_seq in added_sequences)
+    ):
+        return
+
+    protein_details = annotations["molecule_type"] + " " + annotations["topology"]
+    taxonomy = ", ".join(taxo for taxo in annotations["taxonomy"])
+    organism = annotations["organism"]
+
+    valid_protein = False
+    for value in sequence_record.features:
+        # If not a a product protein, skip
+        if value.type != "Protein":
+            continue
+
+        value_details = value.qualifiers.get("product", [None])[0]
+
+        # If any keyword matches the product or if we are facing an hypothetical protein (due to the domains, will probably be a unlabelled protein)
+        if value_details and any(
+            keyword in value_details or keyword in description for keyword in keywords
         ):
-            continue
+            valid_protein = True
+            add_hypothetical = True
+        
+        # If we are facing an hypothetical protein and the last analyzed was valid, we may consider it also valid
+        elif add_hypothetical and HYPOTHETICAL_PROTEIN_KEYWORD in value_details: 
+            valid_protein = True
 
-        protein_details = annotations["molecule_type"] + " " + annotations["topology"]
-        taxonomy = ", ".join(taxo for taxo in annotations["taxonomy"])
-        organism = annotations["organism"]
+    if not valid_protein:
+        add_hypothetical = False
+        return
 
-        valid_protein = False
-        for value in sequence_record.features:
-            # If not a a product protein, skip
-            if value.type != "Protein":
-                continue
-            print(value)
-            value_details = value.qualifiers.get("product", [None])[0]
-            if value_details and any(keyword in value_details for keyword in keywords):
-                valid_protein = True
+    info = {
+        "Protein ID": accession_id,
+        "Gene ID": None,
+        "Genome ID": None,
+        "Description": description,
+        "Organism": organism,
+        "Protein Details": protein_details,
+        "Taxonomy": taxonomy,
+    }
 
-        if not valid_protein:
-            continue
-
-        info = {
-            "Protein ID": accession_id,
-            "Gene ID": None,
-            "Genome ID": None,
-            "Description": description,
-            "Organism": organism,
-            "Protein Details": protein_details,
-            "Taxonomy": taxonomy,
-        }
-
-        print(info)
-        print("--------------------||--------------------")
-
-        if c == 5:
-            break
-        c+=1
+    print(info)
+    print("--------------------||--------------------")
+    return info, sequence
 
 
-def read_accession_files() -> list:
+def _read_accession_files() -> list:
     """Read all the accession files downloaded of the conserved domains.
 
     Returns:

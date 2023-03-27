@@ -33,7 +33,7 @@ def main():
     protein_seqs = rw_data.read_txt_file("C:\\Users\\alexa\\Desktop\\FACULDADE\\Mestrado\\2ano\\Tese\\PhageSNP\\data\\rpb_proteins_v03.txt")
     added_ids = list(protein_seqs.keys())
     sequences = list(protein_seqs.values())
-    conserved_domains.extract_data_cd(added_ids, sequences, genus, keywords)
+    conserved_domains.run_conserved_domains(added_ids, sequences, genus, keywords, email)
 
 
 if __name__ == "__main__":
