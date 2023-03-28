@@ -1,7 +1,5 @@
 from os import walk
 from Bio import Entrez, SeqIO
-from Bio.Blast import NCBIWWW
-from Bio.Blast import NCBIXML
 
 
 DOWNLOAD_FOLDER_PATH = "data/download"
@@ -11,11 +9,24 @@ add_hypothetical = False
 
 def run_conserved_domains(
     added_ids: list, added_sequences: list, genus: str, keywords: list, email: str
-):
+) -> tuple:
+    """Main method to analyze several saved conserved domains.
+
+    Args:
+        added_ids (list): Protein IDs added.
+        added_sequences (list): Protein sequences already added.
+        genus (str): Genus organisms to filter.
+        keywords (list): Keywords that the protein description should contain.
+        email (str): Entrez e-mail. 
+
+    Returns:
+        tuple: Important details of the protein and sequences data.
+    """
     Entrez.email = email
     accession_ids = _read_accession_files()
     cd_data = []
-    c = 0
+    cd_sequences = {}
+    count = 0
     for accession_id in accession_ids:
         # If already added, skip
         if accession_id in added_ids:
@@ -28,19 +39,34 @@ def run_conserved_domains(
         if not data:
             continue
 
-        cd_info, sequence = data
+        # Obtain the data
+        cd_info, sequence, description = data
+        
+        # Save the information and increment in the validation lists
         cd_data.append(cd_info)
+        cd_sequences[accession_id] = [description, sequence]
         added_sequences.append(sequence)
         added_ids.append(accession_id)
-        c += 1
+        count += 1
 
-    print("Number Sequences added:", c)
-    return
+    print("Number Sequences added:", count)
+    return cd_data, cd_sequences
 
 
 def extract_data_cd(
     accession_id: str, added_sequences: list, genus: str, keywords: list
-):
+) -> tuple:
+    """Method to extract the information from a protein ID of a conserved domain.
+
+    Args:
+        accession_id (str): Protein ID from a conserved domain.
+        added_sequences (list): Protein sequences already added.
+        genus (str): Genus organisms to filter.
+        keywords (list): Keywords that the protein description should contain.
+
+    Returns:
+        tuple: Return of the protein information, sequence, and details.
+    """
     global add_hypothetical
     handle = Entrez.efetch(db="protein", id=accession_id, rettype="gb", retmode="text")
     sequence_record = SeqIO.read(handle, "gb")
@@ -97,7 +123,7 @@ def extract_data_cd(
 
     print(info)
     print("--------------------||--------------------")
-    return info, sequence
+    return info, sequence, description
 
 
 def _read_accession_files() -> list:

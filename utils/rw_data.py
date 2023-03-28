@@ -31,26 +31,36 @@ def read_excel_file(excel_file_path: str) -> list:
     return df.values.tolist()
 
 
-def save_text(data: dict, type: str = "w"):
+def save_text(
+    data: dict,
+    type: str = "w",
+    save_proteins_file: str = PROTEINS_SAVE_FILE,
+    save_dna_file: str = DNA_SAVE_FILE,
+):
     """Save protein and DNA sequences in a file text.
 
     Args:
         data (dict): Gene information.
         type (str): Text writing type. Defaults to "w".
+        save_proteins_file (str): Protein sequences writing file. Defaults to PROTEINS_SAVE_FILE variable.
+        save_dna_file (str): DNA sequences writing file. Defaults to DNA_SAVE_FILE variable.
     """
     assert type in ["w", "a"], "Writing type defined is invalid!"
     # Open files
-    protein_file = open(PROTEINS_SAVE_FILE, type)
-    dna_file = open(DNA_SAVE_FILE, type)
+    protein_file = open(save_proteins_file, type)
+    if save_dna_file:
+        dna_file = open(save_dna_file, type)
 
     # Write content
     for protein_id, info in data.items():
         protein_file.write(f">{protein_id} | {info[0]}\n{info[1]}\n\n")
-        dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}\n\n")
+        if save_dna_file:
+            dna_file.write(f">{protein_id} | {info[0]}\n{info[2]}\n\n")
 
     # Close files
     protein_file.close()
-    dna_file.close()
+    if save_dna_file:
+        dna_file.close()
 
 
 def write_excel(data: list):
