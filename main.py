@@ -29,14 +29,17 @@ def main():
     # uniprot_info, uniprot_seqs = data_mining.uniprot_search(
     #     uniprot_file_path, keywords, added_prot_ids, added_prot_seqs, email
     # )
-    
+
     # FIXME: Only saving proteins sequences
-    protein_seqs = rw_data.read_txt_file("./data/rpb_proteins_v03.txt")
-    added_ids = list(protein_seqs.keys())
-    sequences = list(protein_seqs.values())
-    cd_data, cd_sequences = conserved_domains.run_conserved_domains(added_ids, sequences, genus, keywords, email)
-    rw_data.save_text(cd_sequences, "w", "./data/cd_proteins.txt", None)
-    rw_data.write_excel(cd_data)
+    # protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v03.txt")
+
+    # added_ids = list(protein_seqs.keys())
+    # sequences = list(protein_seqs.values())
+    # cd_data, cd_sequences = conserved_domains.run_conserved_domains(
+    #     added_ids, sequences, genus, keywords, email, data_mining._get_dna_seq
+    # )
+    # rw_data.save_text(cd_sequences, "w", "./data/results/cd_proteins.txt", "./data/results/cd_dna.txt")
+    # rw_data.write_excel(cd_data, "./data/results/CD_Data.xlsx")
 
 
 if __name__ == "__main__":

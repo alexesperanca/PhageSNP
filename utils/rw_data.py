@@ -1,9 +1,9 @@
 from Bio import SeqIO
 import pandas as pd
 
-PROTEINS_SAVE_FILE = "./data/rpb_proteins_v03.txt"
-DNA_SAVE_FILE = "./data/rpb_dna_v03.txt"
-EXCEL_OUTPUT_FILE = "./data/RBPs_Data_v03.xlsx"
+PROTEINS_SAVE_FILE = "./data/results/rpb_proteins_v03.txt"
+DNA_SAVE_FILE = "./data/results/rpb_dna_v03.txt"
+EXCEL_OUTPUT_FILE = "./data/results/RBPs_Data_v03.xlsx"
 
 
 def read_txt_file(txt_file_path: str) -> dict:
@@ -63,11 +63,11 @@ def save_text(
         dna_file.close()
 
 
-def write_excel(data: list):
+def write_excel(data: list, excel_path: str = EXCEL_OUTPUT_FILE):
     """Create an Excel file with the list of dictionaries passed.
 
     Args:
         data (list): List of dictionaries.
     """
     df = pd.DataFrame.from_dict(data)
-    df.to_excel(EXCEL_OUTPUT_FILE)
+    df.to_excel(excel_path)

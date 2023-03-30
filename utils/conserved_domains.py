@@ -1,5 +1,6 @@
 from os import walk
 from Bio import Entrez, SeqIO
+from typing import Callable
 
 
 DOWNLOAD_FOLDER_PATH = "data/download"
@@ -8,7 +9,12 @@ add_hypothetical = False
 
 
 def run_conserved_domains(
-    added_ids: list, added_sequences: list, genus: str, keywords: list, email: str
+    added_ids: list,
+    added_sequences: list,
+    genus: str,
+    keywords: list,
+    email: str,
+    get_dna_seq: Callable
 ) -> tuple:
     """Main method to analyze several saved conserved domains.
 
@@ -17,13 +23,14 @@ def run_conserved_domains(
         added_sequences (list): Protein sequences already added.
         genus (str): Genus organisms to filter.
         keywords (list): Keywords that the protein description should contain.
-        email (str): Entrez e-mail. 
+        email (str): Entrez e-mail.
 
     Returns:
         tuple: Important details of the protein and sequences data.
     """
     Entrez.email = email
     accession_ids = _read_accession_files()
+
     cd_data = []
     cd_sequences = {}
     count = 0
@@ -33,28 +40,27 @@ def run_conserved_domains(
             continue
 
         # Get the data from the conserved domain
-        data = extract_data_cd(accession_id, added_sequences, genus, keywords)
+        data = extract_data_cd(accession_id, added_sequences, genus, keywords, get_dna_seq)
 
         # If no data returned, skip
         if not data:
             continue
 
         # Obtain the data
-        cd_info, sequence, description = data
-        
+        cd_info, sequences, description = data
+
         # Save the information and increment in the validation lists
         cd_data.append(cd_info)
-        cd_sequences[accession_id] = [description, sequence]
-        added_sequences.append(sequence)
+        cd_sequences[accession_id] = [description] + sequences
+        added_sequences.append(sequences[0])
         added_ids.append(accession_id)
         count += 1
 
-    print("Number Sequences added:", count)
     return cd_data, cd_sequences
 
 
 def extract_data_cd(
-    accession_id: str, added_sequences: list, genus: str, keywords: list
+    accession_id: str, added_sequences: list, genus: str, keywords: list, get_dna_seq: Callable
 ) -> tuple:
     """Method to extract the information from a protein ID of a conserved domain.
 
@@ -102,14 +108,16 @@ def extract_data_cd(
         ):
             valid_protein = True
             add_hypothetical = True
-        
+
         # If we are facing an hypothetical protein and the last analyzed was valid, we may consider it also valid
-        elif add_hypothetical and HYPOTHETICAL_PROTEIN_KEYWORD in value_details: 
+        elif add_hypothetical and HYPOTHETICAL_PROTEIN_KEYWORD in value_details:
             valid_protein = True
 
     if not valid_protein:
         add_hypothetical = False
         return
+    
+    dna_id, dna_seq = get_dna_seq(accession_id)
 
     info = {
         "Protein ID": accession_id,
@@ -123,7 +131,7 @@ def extract_data_cd(
 
     print(info)
     print("--------------------||--------------------")
-    return info, sequence, description
+    return info, [sequence, dna_seq], description
 
 
 def _read_accession_files() -> list:
@@ -140,7 +148,8 @@ def _read_accession_files() -> list:
     res = []
     for filename in filenames:
         data = open(filename, "r").readlines()
-        data_formatted = list(map(lambda n: n[:-1], data))
-        res = res + data_formatted
+        if len(data) > 10:
+            data = list(map(lambda n: n[:-1], data))
+        res = res + data
 
     return res
