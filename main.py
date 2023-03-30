@@ -1,5 +1,5 @@
 import yaml
-from utils import data_mining, data_analysis, conserved_domains, rw_data
+from utils import data_mining, data_analysis, conserved_domains, rw_data, pdb_search
 
 
 def main():
@@ -9,7 +9,17 @@ def main():
 
     entrez_config = config["entrez"]
     uniprot_config = config["uniprot"]
-    database, term, email, number_seq_retrieved, keywords, genus, uniprot_file_path = (
+    pdb_config = config["pdb"]
+    (
+        database,
+        term,
+        email,
+        number_seq_retrieved,
+        keywords,
+        genus,
+        uniprot_file_path,
+        pdb_querys,
+    ) = (
         entrez_config["database"],
         entrez_config["term"],
         entrez_config["email"],
@@ -17,6 +27,7 @@ def main():
         config["keywords"],
         config["genus"],
         uniprot_config["file_query_path"],
+        pdb_config["querys"],
     )
 
     # Search all the data in NCBI Database
@@ -40,6 +51,9 @@ def main():
     # )
     # rw_data.save_text(cd_sequences, "w", "./data/results/cd_proteins.txt", "./data/results/cd_dna.txt")
     # rw_data.write_excel(cd_data, "./data/results/CD_Data.xlsx")
+    
+    # PDB Search
+    pdb_search.search_pdb(pdb_querys, [], [])
 
 
 if __name__ == "__main__":
