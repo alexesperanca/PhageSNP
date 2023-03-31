@@ -53,7 +53,7 @@ def main():
     # rw_data.write_excel(cd_data, "./data/results/CD_Data.xlsx")
     
     # PDB Search
-    pdb_search.search_pdb(pdb_querys, [], [])
+    pdb_search.search_pdb(keywords, [], [])
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ uniprot:
 
 pdb:
   querys:
-    - staphylococcus tail fiber
+    - tail fiber
     # - staphylococcus tail spike
     # - staphylococcus receptor-binding protein
     # - staphylococcus tail
