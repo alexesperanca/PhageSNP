@@ -1,5 +1,5 @@
 import yaml
-from utils import data_mining, data_analysis, conserved_domains, rw_data, pdb_search
+from utils import data_mining, data_analysis, conserved_domains, rw_data
 
 
 def main():
@@ -30,9 +30,9 @@ def main():
         pdb_config["querys"],
     )
 
-    # Search all the data in NCBI Database
+    # # Search all the data in NCBI Database
     # dna_ids = data_mining.multiple_entrez_search(database, term, email, number_seq_retrieved)
-    # ncbi_info, ncbi_seqs = data_mining.entrez_dna_search(database, dna_ids, keywords, genus)
+    # ncbi_info, ncbi_seqs = data_mining.dna_accession_search(database, dna_ids, keywords, genus)
 
     # # Search all the data in UniProt Database
     # added_prot_ids = list(ncbi_seqs.keys())
@@ -42,18 +42,22 @@ def main():
     # )
 
     # FIXME: Only saving proteins sequences
-    # protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v03.txt")
+    protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v04.txt")
 
-    # added_ids = list(protein_seqs.keys())
-    # sequences = list(protein_seqs.values())
+    added_ids = list(protein_seqs.keys())
+    added_sequences = list(protein_seqs.values())
+    
+    # # Get the data from chosen conserved domains and PFAMs
     # cd_data, cd_sequences = conserved_domains.run_conserved_domains(
-    #     added_ids, sequences, genus, keywords, email, data_mining._get_dna_seq
+    #     added_ids, added_sequences, genus, keywords, email, data_mining._get_dna_seq
     # )
     # rw_data.save_text(cd_sequences, "w", "./data/results/cd_proteins.txt", "./data/results/cd_dna.txt")
     # rw_data.write_excel(cd_data, "./data/results/CD_Data.xlsx")
     
-    # PDB Search
-    pdb_search.search_pdb(keywords, [], [])
+    # Read the file for Accession List IDs
+    data, sequences = data_mining.protein_accession_search("protein", "data\download\proteins_AccessionList.seq", keywords, added_ids, added_sequences, email)
+    rw_data.save_text(sequences, "w", "./data/results/rpb_proteins_v05.txt", "./data/results/rpb_dna_v05.txt")
+    rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
 
 
 if __name__ == "__main__":

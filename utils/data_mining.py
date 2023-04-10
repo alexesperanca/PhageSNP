@@ -2,8 +2,6 @@ import pandas as pd
 import pprint
 import json
 from Bio import Entrez, SeqIO
-from Bio.Blast import NCBIWWW
-from Bio.Blast import NCBIXML
 
 
 E_VALUE_THRESH = 0.05
@@ -79,7 +77,7 @@ def term_search(
     return record["IdList"], record["WebEnv"], record["QueryKey"]
 
 
-def entrez_dna_search(
+def dna_accession_search(
     database: str, dna_ids: list, keywords: list, genus: str
 ) -> tuple:
     """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins with the Entrez search mechanism.
@@ -114,7 +112,6 @@ def entrez_dna_search(
 
         # Get the genome information
         sequence_record = SeqIO.read(handle, "gb")
-        print(sequence_record)
         annotations = sequence_record.annotations
         sequence = sequence_record.seq
         genome_id = sequence_record.id
@@ -131,7 +128,6 @@ def entrez_dna_search(
             # If does not codify a protein, skip
             if value.type != "CDS":
                 continue
-            print(value)
             # Get the gene ID for maintenance
             gene_id = value.qualifiers.get("db_xref", None)
             if gene_id != None:
@@ -178,7 +174,6 @@ def entrez_dna_search(
 
             print(info)
             print("--------------------||--------------------")
-        break
 
     pprint.pprint(proteins_data)
     print("\nNUMBER OF ERRORS=", count_errors)
@@ -255,7 +250,7 @@ def uniprot_search(
 
         phage = protein_data["organism"]["scientificName"]
         taxonomy = ", ".join(lineage for lineage in protein_data["organism"]["lineage"])
-        dna_id, dna_seq = _get_dna_seq(protein_id)
+        _, dna_seq = _get_dna_seq(protein_id)
 
         # Save the data
         proteins_data[protein_id] = (protein_description, protein_seq, dna_seq)
@@ -300,7 +295,11 @@ def _get_dna_seq(protein_id: str) -> tuple:
         if value.type != "CDS":
             continue
         coded_by = value.qualifiers["coded_by"]
+    
+    return _get_coded_by_info(coded_by)
 
+
+def _get_coded_by_info(coded_by: str) -> tuple:
     # If no data found, skip
     if not coded_by:
         return None, None
@@ -394,29 +393,118 @@ def _get_protein_ids_info(proteinReferencesData: list) -> tuple:
     return protein_id, gene_id, genome_id
 
 
-# FIXME: Unused function 
-# def run_blast(sequences: dict):
-#     res = sequences
-#     data = []
-#     for id, sequence in sequences.items():
-#         handle = NCBIWWW.qblast("blastp", "pdb", sequence, hitlist_size=5)
-#         blast_records = NCBIXML.parse(handle)
+def protein_accession_search(
+    database: str,
+    accession_file_path: str,
+    keywords: list,
+    added_prot_ids: list,
+    added_prot_seqs: list,
+    email: str,
+) -> tuple:
+    """Get all the proteins sequences and descriptions that correspond to Receptor Binding Proteins with the Entrez search mechanism.
+    No need for genus filtering since these sequences were filtered directly in the NCBI Search.
 
-#         for blast_record in blast_records:
-#             print(blast_record.descriptions)
-#             for alignment in blast_record.alignments:
-#                 for hsp in alignment.hsps:
-#                     # if hsp.expect < E_VALUE_THRESH:
-#                     print("****Alignment****")
-#                     print("sequence:", alignment.title)
-#                     print("length:", alignment.length)
-#                     print("e value:", hsp.expect)
-#                     print(hsp.query[0:75] + "...")
-#                     print(hsp.match[0:75] + "...")
-#                     print(hsp.sbjct[0:75] + "...")
-#                     print()
+    Args:
+        database (str): Database to search from.
+        accession_file_path (str): Path for the accession IDs.
+        keywords (list): Keywords that indicate Receptor Binding Proteins.
+        added_prot_ids (list): Previously obtained protein IDs.
+        added_prot_seqs (list): Previously obtained proteins sequences.
+        email (str): Email for Entrez usage.
 
-#         # pprint.pprint(hits)
-#         break
+    Returns:
+        tuple: List of protein information and dictionary with the Protein and DNA sequences.
+    """
+    Entrez.email = email
 
-#     return res
+    # Read file
+    with open(accession_file_path, "r") as file:
+        protein_accession_list = list(
+            map(lambda accession_id: accession_id[:-1], file.readlines())
+        )
+
+    # List for Excel construction
+    gene_data = []
+
+    count_errors = 0
+    count_dna_missing = 0
+
+    # Dictionary for .txt files construction
+    proteins_data = {}
+
+    added_sequences = added_prot_seqs
+
+    for protein_id in protein_accession_list:
+        print(protein_id)
+        if protein_id in added_prot_ids:
+            continue
+
+        try:
+            handle = Entrez.efetch(
+                db=database, id=protein_id, rettype="gb", retmode="text"
+            )
+        except Exception as _:
+            print("\Sequence ID Error=", protein_id)
+            count_errors += 1
+            continue
+
+        # Get the genome information
+        sequence_record = SeqIO.read(handle, "gb")
+        annotations = sequence_record.annotations
+        sequence = sequence_record.seq
+        description = sequence_record.description
+        organism = annotations["organism"]
+        phage_dna_details = annotations["topology"]
+        taxonomy = ", ".join(taxo for taxo in annotations["taxonomy"])
+
+        gene_descriptions = description
+        for value in sequence_record.features:
+            if value.type != "CDS":
+                continue
+
+            # Get the protein info
+            elif value.type == "Protein":
+                gene_descriptions = (
+                    gene_descriptions + "; " + value.qualifiers.get("product", [[]])[0]
+                )
+                continue
+
+            coded_by = value.qualifiers["coded_by"]
+
+        print("\t", gene_descriptions)
+
+        # Verify if any of the keywords exists in the description, if not continue
+        if (
+            not any(keyword in gene_descriptions for keyword in keywords)
+            or sequence in added_sequences
+            or any(sequence in added_seq for added_seq in added_sequences)
+        ):
+            continue
+
+        added_sequences.append(sequence)
+
+        _, dna_seq = _get_coded_by_info(coded_by)
+
+        if not dna_seq:
+            count_dna_missing += 1
+
+        # Save the data
+        proteins_data[protein_id] = (description, sequence, dna_seq)
+        info = {
+            "Protein ID": protein_id,
+            "Gene ID": None,
+            "Genome ID": None,
+            "Description": description,
+            "Phage": organism,
+            "Phage DNA Details": phage_dna_details,
+            "Taxonomy": taxonomy,
+        }
+        gene_data.append(info)
+
+        print("\t", info)
+
+    pprint.pprint(proteins_data)
+    print("\nNUMBER OF ERRORS", count_errors)
+    print("NUMBER OF SEQS MISSING DNA SEQ=", count_dna_missing)
+    print("NUMBER OF SEQUENCES=", len(gene_data))
+    return gene_data, proteins_data
