@@ -61,4 +61,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # main()
+    from Bio.Seq import Seq
+    
+    file_path = r"data\results\rpb_dna_v05.txt"
+    dna_seqs = rw_data.read_txt_file(file_path)
+
+    print({id: seq for id, seq in dna_seqs.items() if str(seq) == "None"})
