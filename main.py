@@ -46,25 +46,57 @@ def main():
 
     added_ids = list(protein_seqs.keys())
     added_sequences = list(protein_seqs.values())
-    
+
     # # Get the data from chosen conserved domains and PFAMs
     # cd_data, cd_sequences = conserved_domains.run_conserved_domains(
     #     added_ids, added_sequences, genus, keywords, email, data_mining._get_dna_seq
     # )
     # rw_data.save_text(cd_sequences, "w", "./data/results/cd_proteins.txt", "./data/results/cd_dna.txt")
     # rw_data.write_excel(cd_data, "./data/results/CD_Data.xlsx")
-    
+
     # Read the file for Accession List IDs
-    data, sequences = data_mining.protein_accession_search("protein", "data\download\proteins_AccessionList.seq", keywords, added_ids, added_sequences, email)
-    rw_data.save_text(sequences, "w", "./data/results/rpb_proteins_v05.txt", "./data/results/rpb_dna_v05.txt")
+    data, sequences = data_mining.protein_accession_search(
+        "protein",
+        "data\download\proteins_AccessionList.seq",
+        keywords,
+        added_ids,
+        added_sequences,
+        email,
+    )
+    rw_data.save_text(
+        sequences,
+        "w",
+        "./data/results/rpb_proteins_v05.txt",
+        "./data/results/rpb_dna_v05.txt",
+    )
     rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
 
 
 if __name__ == "__main__":
     # main()
     from Bio.Seq import Seq
-    
+    from Bio import Entrez, SeqIO
+
     file_path = r"data\results\rpb_dna_v05.txt"
     dna_seqs = rw_data.read_txt_file(file_path)
 
-    print({id: seq for id, seq in dna_seqs.items() if str(seq) == "None"})
+    seqs_filtered = {id: seq for id, seq in dna_seqs.items() if str(seq) == "None"}
+    Entrez.email = "pg45963@uminho.pt"
+    for protein_id in seqs_filtered.keys():
+        handle = Entrez.esearch(
+            db="genome",
+            term="Staphylococcus aureus",
+            rettype="gb",
+            retmode="text",
+        )
+        record = Entrez.read(handle)
+        # genome_id = record["IdList"][0]
+        # handle2 = Entrez.efetch(db='nucleotide', id=genome_id, rettype="gb", retmode="text")
+        # sequence_record = SeqIO.read(handle2, "gb")
+        # print(sequence_record)
+        # for value in sequence_record.features:
+        #     # If does not codify a protein, skip
+        #     # if value.type != "CDS":
+        #     #     continue
+        #     print(value)
+        # break
