@@ -83,20 +83,18 @@ if __name__ == "__main__":
     seqs_filtered = {id: seq for id, seq in dna_seqs.items() if str(seq) == "None"}
     Entrez.email = "pg45963@uminho.pt"
     for protein_id in seqs_filtered.keys():
-        handle = Entrez.esearch(
-            db="genome",
-            term="Staphylococcus aureus",
-            rettype="gb",
-            retmode="text",
-        )
-        record = Entrez.read(handle)
-        # genome_id = record["IdList"][0]
-        # handle2 = Entrez.efetch(db='nucleotide', id=genome_id, rettype="gb", retmode="text")
-        # sequence_record = SeqIO.read(handle2, "gb")
-        # print(sequence_record)
-        # for value in sequence_record.features:
-        #     # If does not codify a protein, skip
-        #     # if value.type != "CDS":
-        #     #     continue
-        #     print(value)
-        # break
+        # handle = Entrez.esearch(
+        #     db="nucleotide",
+        #     term="Staphylococcus aureus subsp. aureus", 
+        # )
+        # record = Entrez.read(handle)
+        # print(record)
+        handle2 = Entrez.efetch(db="nucleotide", id="AP017922.1", rettype="gb", retmode="text")
+        sequence_record = SeqIO.read(handle2, "gb")
+        for value in sequence_record.features:
+            
+            # If does not codify a protein, skip
+            print(value)
+            if value.type != "CDS":
+                continue
+        break
