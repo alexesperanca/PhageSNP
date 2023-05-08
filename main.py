@@ -82,19 +82,47 @@ if __name__ == "__main__":
 
     seqs_filtered = {id: seq for id, seq in dna_seqs.items() if str(seq) == "None"}
     Entrez.email = "pg45963@uminho.pt"
-    for protein_id in seqs_filtered.keys():
-        # handle = Entrez.esearch(
-        #     db="nucleotide",
-        #     term="Staphylococcus aureus subsp. aureus", 
-        # )
-        # record = Entrez.read(handle)
-        # print(record)
-        handle2 = Entrez.efetch(db="nucleotide", id="AP017922.1", rettype="gb", retmode="text")
+
+    path = r"C:\Users\alexa\Downloads\sequence(1).seq"
+    with open(path, "r") as file:
+        accessions = [acc[:-1] for acc in file.readlines()]
+
+    for accession in accessions:
+        # If all sequences found break
+        if "None" not in seqs_filtered.values():
+            break
+        print(accession)
+        handle2 = Entrez.efetch(
+            db="nucleotide", id=accession, rettype="gb", retmode="text"
+        )
         sequence_record = SeqIO.read(handle2, "gb")
+        # print(sequence_record.seq)
         for value in sequence_record.features:
-            
             # If does not codify a protein, skip
-            print(value)
             if value.type != "CDS":
                 continue
-        break
+            protein_id = value.qualifiers.get("protein_id", [""])[0]
+            if protein_id in seqs_filtered.keys() and seqs_filtered[protein_id] == "None":
+                print("YEET")
+                dna_seq = value.location.extract(sequence_record).seq
+                seqs_filtered[protein_id] = dna_seq
+                with open(r"data\results\missing_protein_seqs.txt", "a") as file:
+                    file.write(f">{protein_id}\n{dna_seq}\n\n")
+
+    # for protein_id in seqs_filtered.keys():
+    #     # handle = Entrez.esearch(
+    #     #     db="nucleotide",
+    #     #     term="Staphylococcus aureus subsp. aureus",
+    #     # )
+    #     # record = Entrez.read(handle)
+    #     # print(record)
+    #     handle2 = Entrez.efetch(
+    #         db="nucleotide", id="AP017922.1", rettype="gb", retmode="text"
+    #     )
+    #     sequence_record = SeqIO.read(handle2, "gb")
+    #     for value in sequence_record.features:
+    #         # If does not codify a protein, skip
+    #         print(value)
+    #         if value.type != "CDS":
+    #             continue
+    #     break
