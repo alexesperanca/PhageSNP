@@ -72,6 +72,41 @@ def main():
     rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
 
 
+def fetch_nucleotide_data(accession: str, location: object = None):
+    try:
+        handle2 = Entrez.efetch(
+            db="nucleotide", id=accession, rettype="gb", retmode="text"
+        )
+    except Exception as e:
+        print(e)
+        return False
+    sequence_record = SeqIO.read(handle2, "gb")
+    if location:
+        try:
+            dna_seq = location.extract(sequence_record).seq
+            print(dna_seq)
+        except Exception as e:
+            print(e)
+            return False
+        return dna_seq, True
+
+    for value in sequence_record.features:
+        # If does not codify a protein, skip
+        if value.type != "CDS":
+            continue
+        protein_id = value.qualifiers.get("protein_id", [""])[0]
+        if protein_id in seqs_filtered.keys() and seqs_filtered[protein_id] == "None":
+            location = value.location
+            try:
+                dna_seq = location.extract(sequence_record).seq
+                print(dna_seq)
+            except Exception as e:
+                print(e)
+                return location, False
+            return dna_seq, True
+    return False
+
+
 if __name__ == "__main__":
     # main()
     from Bio.Seq import Seq
@@ -87,42 +122,30 @@ if __name__ == "__main__":
     with open(path, "r") as file:
         accessions = [acc[:-1] for acc in file.readlines()]
 
+    yeet_count = 0
     for accession in accessions:
+        print(accession)
         # If all sequences found break
         if "None" not in seqs_filtered.values():
             break
-        print(accession)
-        handle2 = Entrez.efetch(
-            db="nucleotide", id=accession, rettype="gb", retmode="text"
-        )
-        sequence_record = SeqIO.read(handle2, "gb")
-        # print(sequence_record.seq)
-        for value in sequence_record.features:
-            # If does not codify a protein, skip
-            if value.type != "CDS":
+        res = fetch_nucleotide_data(accession)
+        if not res:
+            continue
+        if res[1]:
+            yeet_count += 1
+            print("----- YEEET1:", yeet_count)
+            seqs_filtered[accession] = res[0]
+            with open(r"data\results\missing_protein_seqs.txt", "a") as file:
+                file.write(f">{accession}\n{res[0]}\n\n")
+        else:
+            new_accession = accession.split("NZ_")[1] if "NZ_" in accession else "NZ_" + accession
+            print("\t", new_accession)
+            new_res = fetch_nucleotide_data(new_accession, res[0])
+            if not new_res:
                 continue
-            protein_id = value.qualifiers.get("protein_id", [""])[0]
-            if protein_id in seqs_filtered.keys() and seqs_filtered[protein_id] == "None":
-                print("YEET")
-                dna_seq = value.location.extract(sequence_record).seq
-                seqs_filtered[protein_id] = dna_seq
+            if new_res[1]:
+                yeet_count += 1
+                print("----- YEEET2:", yeet_count)
+                seqs_filtered[accession] = new_res[0]
                 with open(r"data\results\missing_protein_seqs.txt", "a") as file:
-                    file.write(f">{protein_id}\n{dna_seq}\n\n")
-
-    # for protein_id in seqs_filtered.keys():
-    #     # handle = Entrez.esearch(
-    #     #     db="nucleotide",
-    #     #     term="Staphylococcus aureus subsp. aureus",
-    #     # )
-    #     # record = Entrez.read(handle)
-    #     # print(record)
-    #     handle2 = Entrez.efetch(
-    #         db="nucleotide", id="AP017922.1", rettype="gb", retmode="text"
-    #     )
-    #     sequence_record = SeqIO.read(handle2, "gb")
-    #     for value in sequence_record.features:
-    #         # If does not codify a protein, skip
-    #         print(value)
-    #         if value.type != "CDS":
-    #             continue
-    #     break
+                    file.write(f">{accession}\n{new_res[0]}\n\n")
