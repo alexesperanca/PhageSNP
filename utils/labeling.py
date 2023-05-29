@@ -1,20 +1,85 @@
 import itertools
 
 # Points attribution
-UNKNOWN_MUTATION = 3
 KNOWN_MUTATION = 1
+UNKNOWN_MUTATION = 3
+
+# Thresholds
 THRESHOLD_SECOND_AA = 30
-NUMBER_OF_GROUPS = 3
+THRESHOLD_GROUP_SIZE = 100
+
+# Group division number
+NUMBER_OF_GROUPS = 2
+
+# FIXME: Testing some mutations
+KNOWN_MUTATIONS = {"A": "D", "K": "N"}
 
 
 def labeling(sequences: dict):
-    general_consensus = construct_consensus(sequences)
-    first_alignment = alignment(sequences, general_consensus)
-    print(first_alignment)
-    #FIXME: Missing second alignment
+    divided_seqs = sequences_division(sequences)
+    res = sequences
+    for division in divided_seqs:
+        consensus = construct_consensus(division)
+        for protein_id, sequence in division.items():
+            zipped_aas = list(itertools.zip_longest(sequence, consensus))
+            value = 0
+            for aas in zipped_aas:
+                if aas[0] in aas[1]:
+                    continue
+                if aas[0] in KNOWN_MUTATIONS and any(aa in aas[1] for aa in KNOWN_MUTATIONS[aas[0]]):
+                    value += KNOWN_MUTATION
+                else:
+                    value += UNKNOWN_MUTATION
+            # res[protein_id] = (sequences[protein_id], value)
+            res[protein_id] = value
+    
+    print(res)
 
 
-def alignment(sequences: dict, consensus: list):
+def sequences_division(sequences: dict) -> list:
+    """Divide the sequences by alignment the number maximum times possible according to the threshold size.
+
+    Args:
+        sequences (dict): Sequences to divide by similarity.
+
+    Returns:
+        list: Divided sequences.
+    """
+    res = [sequences]
+    sizes = list(map(lambda x: len(list(x.keys())), res))
+    while not all(len(list(align.keys())) <= THRESHOLD_GROUP_SIZE for align in res):
+        prev_res = res
+        prev_sizes = sizes
+        res = []
+        for data in prev_res:
+            if len(list(data.keys())) <= THRESHOLD_GROUP_SIZE:
+                res.append(data)
+                continue
+            consensus = construct_consensus(data)
+            alignments = alignment(data, consensus)
+            for align in alignments:
+                if len(list(align.keys())) == 0:
+                    continue
+                res.append(align)
+
+        # If the list of size is maintaining, we break the cycle
+        sizes = list(map(lambda x: len(list(x.keys())), res))
+        if prev_sizes == sizes:
+            break
+    print(sizes)
+    return res
+
+
+def alignment(sequences: dict, consensus: list) -> list:
+    """Align the sequences with the consensus and align the sequences with the closest alignment value.
+
+    Args:
+        sequences (dict): All the sequences to align.
+        consensus (list): General Consensus.
+
+    Returns:
+        list: Final divided sequences according to the alignment value.
+    """
     dict_matches = {}
     # Get the values of matches for each sequence according to the consensus
     for protein_id, sequence in sequences.items():
@@ -31,15 +96,12 @@ def alignment(sequences: dict, consensus: list):
     for iteration in range(NUMBER_OF_GROUPS):
         prev_interval = interval_value * iteration
         interval = interval_value * (iteration + 1)
-        print(iteration, prev_interval, interval)
         res.append(
-            [
-                {
-                    k: sequences[k]
-                    for k, v in dict_matches.items()
-                    if v > prev_interval and v <= interval
-                }
-            ]
+            {
+                k: sequences[k]
+                for k, v in dict_matches.items()
+                if v > prev_interval and v <= interval
+            }
         )
     return res
 

@@ -67,7 +67,7 @@ def main():
     # )
     # rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
     
-    protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v04.txt")
+    protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v05.txt")
     result = labeling.labeling(protein_seqs)
 
 
