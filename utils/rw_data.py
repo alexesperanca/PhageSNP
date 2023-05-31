@@ -1,9 +1,9 @@
 from Bio import SeqIO
 import pandas as pd
 
-PROTEINS_SAVE_FILE = "./data/results/rpb_proteins_v03.txt"
-DNA_SAVE_FILE = "./data/results/rpb_dna_v03.txt"
-EXCEL_OUTPUT_FILE = "./data/results/RBPs_Data_v03.xlsx"
+PROTEINS_SAVE_FILE = "./data/results/rpb_proteins.txt"
+DNA_SAVE_FILE = "./data/results/rpb_dna.txt"
+EXCEL_OUTPUT_FILE = "./data/results/RBPs_Data.xlsx"
 
 
 def read_txt_file(txt_file_path: str) -> dict:
@@ -61,6 +61,26 @@ def save_text(
     protein_file.close()
     if save_dna_file:
         dna_file.close()
+
+
+def save_text_alignments(data: dict, save_alignments_file: str, type: str = "w"):
+    """Save sequences for alignment in a file text.
+
+    Args:
+        data (dict): Sequences information.
+        save_alignments_file (str): Alignments writing file.
+        type (str): Text writing type. Defaults to "w".
+    """
+    assert type in ["w", "a"], "Writing type defined is invalid!"
+    # Open file
+    file = open(save_alignments_file, type)
+
+    # Write content
+    for sequence_id, sequence in data.items():
+        file.write(f">{sequence_id}\n{sequence}\n\n")
+
+    # Close file
+    file.close()
 
 
 def write_excel(data: list, excel_path: str = EXCEL_OUTPUT_FILE):
