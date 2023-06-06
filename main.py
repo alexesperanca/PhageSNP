@@ -1,4 +1,4 @@
-import yaml
+import yaml, json
 from utils import data_mining, data_analysis, conserved_domains, rw_data, labeling
 
 
@@ -69,6 +69,9 @@ def main():
     
     protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v05.txt")
     result = labeling.labeling(protein_seqs)
+
+    with open('./data/results/labeling.json', 'w', encoding='utf-8') as f:
+        json.dump(result, f, ensure_ascii=False, indent=4)
 
 
 if __name__ == "__main__":
