@@ -24,7 +24,8 @@ def labeling(sequences: dict) -> dict:
         dict: Final sequences with scores.
     """
     alignments = [sequences]
-    for _ in range(NUMBER_OF_DIVISIONS):
+    for div in range(NUMBER_OF_DIVISIONS):
+        print("Division number", div + 1)
         new_list_of_seqs = []
         for seqs in alignments:
             consensus = construct_consensus(seqs)
@@ -35,7 +36,7 @@ def labeling(sequences: dict) -> dict:
         consensus = construct_consensus(align)
         scores = calculate_score(align, consensus)
         for protein_id, score in scores.items():
-            sequences[protein_id] = (sequences[protein_id], score)
+            sequences[protein_id] = (str(sequences[protein_id]), score)
     return sequences
 
 
