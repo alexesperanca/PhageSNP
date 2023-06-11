@@ -117,7 +117,7 @@ def extract_data_cd(
         add_hypothetical = False
         return
     
-    dna_id, dna_seq = get_dna_seq(accession_id)
+    _, dna_seq = get_dna_seq(accession_id)
 
     info = {
         "Protein ID": accession_id,
