@@ -1,5 +1,5 @@
 import yaml, json
-from utils import data_mining, data_analysis, conserved_domains, rw_data, labeling
+from utils import data_mining, data_analysis, conserved_domains, rw_data, labeling_v02
 
 
 def main():
@@ -67,10 +67,10 @@ def main():
     # )
     # rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
     
-    protein_seqs = rw_data.read_txt_file("./data/results/rpb_proteins_v05.txt")
-    result = labeling.labeling(protein_seqs)
+    dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
+    result = labeling_v02.labeling(dna_seqs)
 
-    with open('./data/results/labeling.json', 'w', encoding='utf-8') as f:
+    with open('./data/results/labeling_v02.json', 'w', encoding='utf-8') as f:
         json.dump(result, f, ensure_ascii=False, indent=4)
 
 
