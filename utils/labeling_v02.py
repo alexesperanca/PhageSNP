@@ -2,30 +2,36 @@ import re
 from Bio import Entrez, SeqIO
 from Bio.SeqFeature import SeqFeature
 
-def labeling(accession_ids: list):
+
+def snp_search(accession_ids: list) -> dict:
+    """Main function to search for single nucleotide polymorphims (SNP) in the databases.
+
+    Args:
+        accession_ids (list): List of accession IDs.
+
+    Returns:
+        dict: All the SNPs encoutered in each accession ID.
+    """
     Entrez.email = "pg45963@uminho.pt"
     res = {}
-    res_warnings = []
     for accession_id in accession_ids:
-        variations, warnings = extract_snp_positions(accession_id)
-        res_warnings = res_warnings + warnings
+        variations = extract_snp_positions(accession_id)
         if not variations:
             continue
         res[accession_id] = variations
-    print("\n\nWARNINGS:\n", res_warnings)
     return res
 
-def extract_snp_positions(accession_id: str):
-    """_summary_
+
+def extract_snp_positions(accession_id: str) -> dict:
+    """Method to extract from NCBI single nucleotide polymorphims identificated.
 
     Args:
-        accession_id (str): _description_
+        accession_id (str): Accession ID of the sequence.
 
     Returns:
-        _type_: _description_
+        dict: Polymorphisms encoutered.
     """
     res = {}
-    warnings = []
     handle = Entrez.efetch(db="protein", id=accession_id, rettype="gb", retmode="text")
     sequence_record = SeqIO.read(handle, "gb")
     handle.close()
@@ -57,13 +63,12 @@ def extract_snp_positions(accession_id: str):
                     continue
                 snp_location = value.location
                 variation = re.search(r"Variations: ([^;]+)", description).group(1)
-                snp_position = extract_exact_snp_position(
+                snp_position = _extract_exact_snp_position(
                     snp_location, dna_seq_location
                 )
                 print("Protein:", accession_id)
                 print("Genome:", genome)
                 if not snp_position:
-                    warnings.append((accession_id, genome))
                     print("---- WARNING ----")
                     print("Locations: ", snp_location, " -- ", dna_seq_location)
                     print()
@@ -75,13 +80,34 @@ def extract_snp_positions(accession_id: str):
                 print("Assert Equal:", variation, "==", sequence_record2.seq[snp_position])
                 print()
                 res[snp_position] = variation
+    return res
 
-    return res, warnings
 
-
-def extract_exact_snp_position(
+def _extract_exact_snp_position(
     snp_location: SeqFeature, dna_location: SeqFeature
 ) -> int:
+    """Auxiliary function to extract the exact position of the SNP.
+
+    Args:
+        snp_location (SeqFeature): SNP location in the genome.
+        dna_location (SeqFeature): DNA sequence location in genome
+
+    Returns:
+        int: Final SNP position in the DNA sequence.
+    """
     if snp_location.strand == 1:
         return snp_location.start - dna_location.start
     return None
+
+
+def homology_tagging(dna_sequences: dict, found_snps: dict):
+    print(dna_sequences)
+    print(found_snps)
+    extract_snps_interval(dna_sequences, found_snps)
+    return
+
+
+def extract_snps_interval(dna_sequences: dict, found_snps: dict):
+    for accession_id, snps in found_snps.items():
+        for position, snp in snps.items():
+            print(snp, "->", dna_sequences[accession_id][int(position)])

@@ -66,12 +66,16 @@ def main():
     #     "./data/results/rpb_dna_v05.txt",
     # )
     # rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
-    
-    dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
-    result = labeling_v02.labeling(dna_seqs)
 
-    with open('./data/results/labeling_v02.json', 'w', encoding='utf-8') as f:
-        json.dump(result, f, ensure_ascii=False, indent=4)
+    dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
+    # result = labeling_v02.snp_search(dna_seqs)
+
+    # with open('./data/results/labeling_v02.json', 'w', encoding='utf-8') as f:
+    #     json.dump(result, f, ensure_ascii=False, indent=4)
+    with open("./data/results/labeling_v02.json", "r", encoding="utf-8") as f:
+        json_data = json.loads(f.read())
+
+    labeling_v02.homology_tagging(dna_seqs, json_data)
 
 
 if __name__ == "__main__":
