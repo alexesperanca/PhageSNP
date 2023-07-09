@@ -67,15 +67,17 @@ def main():
     # )
     # rw_data.write_excel(data, "./data/results/AccessionList_Data.xlsx")
 
-    dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
-    result = clustering.clustering(dna_seqs)
-
     # with open('./data/results/labeling_v02.json', 'w', encoding='utf-8') as f:
     #     json.dump(result, f, ensure_ascii=False, indent=4)
     # with open("./data/results/labeling_v02.json", "r", encoding="utf-8") as f:
     #     json_data = json.loads(f.read())
 
     # labeling_v02.homology_tagging(dna_seqs, json_data)
+
+    # dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
+    # clustering.clustering(dna_seqs)
+    
+    snp_detection_dataset.dataset_construction([r"C:\Users\alexa\Downloads\clustal-omega-1.2.2-win64\Aligned.fasta"])
 
 
 if __name__ == "__main__":

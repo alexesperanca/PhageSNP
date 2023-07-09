@@ -1,4 +1,4 @@
-import itertools
+import itertools, json
 from minineedle import needle
 
 
@@ -9,6 +9,7 @@ NUMBER_OF_DIVISIONS = 3
 
 def clustering(sequences: dict) -> dict:
     """Perform multiple alignments to divide the sequences and obtain a cluster divisions by sequence similarity.
+    Originates a JSON file with each 
 
     Args:
         sequences (dict): Sequences for clustering.
@@ -24,8 +25,10 @@ def clustering(sequences: dict) -> dict:
             consensus = construct_consensus(seqs)
             new_list_of_seqs = new_list_of_seqs + alignment(seqs, consensus)
         alignments = new_list_of_seqs
-        print("HERE")
-        print(alignments)
+
+    res = {n + 1: list(list_seqs.keys())  for n, list_seqs in enumerate(alignments)}
+    with open('./data/results/clusters.json', 'w', encoding='utf-8') as f:
+        json.dump(res, f, ensure_ascii=False, indent=4)
 
 
 def alignment(sequences: dict, consensus: str) -> list:

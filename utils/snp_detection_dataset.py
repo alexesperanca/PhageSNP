@@ -1,10 +1,9 @@
 from Bio import AlignIO
 
-
 def dataset_construction(alignment_files: list):
     for alignment_file in alignment_files:
         alignment = read_alignment(alignment_file)
-        
+        print(alignment)
     return
 
 
