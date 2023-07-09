@@ -1,6 +1,7 @@
 import re
 from Bio import Entrez, SeqIO
 from Bio.SeqFeature import SeqFeature
+import swalign
 
 
 def snp_search(accession_ids: list) -> dict:
@@ -73,11 +74,13 @@ def extract_snp_positions(accession_id: str) -> dict:
                     print("Locations: ", snp_location, " -- ", dna_seq_location)
                     print()
                     continue
-                
+
                 print("---- RES ----")
                 print("Variation:", variation)
                 print("Position:", snp_position)
-                print("Assert Equal:", variation, "==", sequence_record2.seq[snp_position])
+                print(
+                    "Assert Equal:", variation, "==", sequence_record2.seq[snp_position]
+                )
                 print()
                 res[snp_position] = variation
     return res
@@ -101,13 +104,35 @@ def _extract_exact_snp_position(
 
 
 def homology_tagging(dna_sequences: dict, found_snps: dict):
-    print(dna_sequences)
-    print(found_snps)
-    extract_snps_interval(dna_sequences, found_snps)
-    return
-
-
-def extract_snps_interval(dna_sequences: dict, found_snps: dict):
+    # Extract the sequences surrounding all the defined SNPs
+    snps_interval = {}
     for accession_id, snps in found_snps.items():
         for position, snp in snps.items():
-            print(snp, "->", dna_sequences[accession_id][int(position)])
+            pos = int(position)
+            dna_sequence = dna_sequences[accession_id]
+            snp_interval = dna_sequence[pos - 25 : pos + 25]
+            snps_interval[snp_interval] = (snp, accession_id)
+
+    # Local alignment object creation
+    match = 2
+    mismatch = -1
+    scoring = swalign.NucleotideScoringMatrix(match, mismatch)
+    sw = swalign.LocalAlignment(scoring)
+
+    accession_ids_to_ignore = list(found_snps.keys())
+    for accession_id, dna_sequence in dna_sequences.items():
+        new_snps = []
+        for snp_interval, details in snps_interval.items():
+            snp, accession_id_snp = details
+            if accession_id in accession_ids_to_ignore:
+                continue
+            alignment = sw.align(snp_interval, dna_sequence)
+            score = alignment.score
+            if score < 80:
+                continue
+            print("---------- ALIGNMENT ----------")
+            print(accession_id, details)
+            alignment.dump()
+            print()
+            snp_position = alignment.q_pos + 25
+    return
