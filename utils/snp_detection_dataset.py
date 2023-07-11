@@ -3,7 +3,8 @@ from Bio import AlignIO
 def dataset_construction(alignment_files: list):
     for alignment_file in alignment_files:
         alignment = read_alignment(alignment_file)
-        print(alignment)
+        agrouped_nucleotides = list(zip(*alignment.values()))
+        print(agrouped_nucleotides)
     return
 
 
@@ -23,5 +24,5 @@ def read_alignment(alignment_file_path: str) -> dict:
 
 
 # Fórmula: MAX(n. ocorrências alelo alternativo mais frequente) / n. seqs
-def calculate_alternative_allele_freq(nucleotides: list, allele_ref: str, threshold: int) -> bool:
+def calculate_alternative_allele_freq(nucleotides: list, allele_ref: str) -> bool:
     return

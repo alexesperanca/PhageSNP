@@ -74,10 +74,10 @@ def main():
 
     # labeling_v02.homology_tagging(dna_seqs, json_data)
 
-    # dna_seqs = rw_data.read_txt_file("./data/results/rpb_dna_v05.txt")
-    # clustering.clustering(dna_seqs)
+    clustered_seqs = rw_data.read_txt_file("./data/results/seqs_to_cluster.txt")
+    clustering.clustering(r"data\clustering\clusters.clstr", clustered_seqs)
     
-    snp_detection_dataset.dataset_construction([r"C:\Users\alexa\Downloads\clustal-omega-1.2.2-win64\Aligned.fasta"])
+    # snp_detection_dataset.dataset_construction([r"C:\Users\alexa\Downloads\clustal-omega-1.2.2-win64\Aligned.fasta"])
 
 
 if __name__ == "__main__":
