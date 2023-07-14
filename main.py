@@ -1,4 +1,5 @@
 import yaml, json
+from os import walk
 from utils import clustering, data_mining, data_analysis, conserved_domains, rw_data, labeling_v02, snp_detection_dataset
 
 
@@ -74,10 +75,12 @@ def main():
 
     # labeling_v02.homology_tagging(dna_seqs, json_data)
 
-    clustered_seqs = rw_data.read_txt_file("./data/results/seqs_to_cluster.txt")
-    clustering.clustering(r"data\clustering\clusters.clstr", clustered_seqs)
-    
-    # snp_detection_dataset.dataset_construction([r"C:\Users\alexa\Downloads\clustal-omega-1.2.2-win64\Aligned.fasta"])
+    # clustered_seqs = rw_data.read_txt_file("./data/results/seqs_to_cluster.txt")
+    # clustering.clustering(r"data\clustering\clusters.clstr", clustered_seqs)
+
+    path_to_alignments = r"data\alignments"
+    filenames = [f"{path_to_alignments}\{filename}" for filename in next(walk(path_to_alignments), (None, None, []))[2]]
+    snp_detection_dataset.dataset_construction(filenames)
 
 
 if __name__ == "__main__":
