@@ -103,6 +103,7 @@ def _extract_exact_snp_position(
     return None
 
 
+#FIXME: Unfinished function, maybe not needed anymore..
 def homology_tagging(dna_sequences: dict, found_snps: dict):
     # Extract the sequences surrounding all the defined SNPs
     snps_interval = {}

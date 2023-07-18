@@ -1,6 +1,6 @@
 import yaml, json
 from os import walk
-from utils import clustering, data_mining, data_analysis, conserved_domains, rw_data, labeling_v02, snp_detection_dataset
+from utils import clustering, data_mining, data_analysis, conserved_domains, rw_data, labeling_v02, snp_detection_dataset, negative_samples
 
 
 def main():
@@ -78,9 +78,11 @@ def main():
     # clustered_seqs = rw_data.read_txt_file("./data/results/seqs_to_cluster.txt")
     # clustering.clustering(r"data\clustering\clusters.clstr", clustered_seqs)
 
-    path_to_alignments = r"data\alignments"
-    filenames = [f"{path_to_alignments}\{filename}" for filename in next(walk(path_to_alignments), (None, None, []))[2]]
-    snp_detection_dataset.dataset_construction(filenames)
+    # path_to_alignments = r"data\alignments"
+    # filenames = [f"{path_to_alignments}\{filename}" for filename in next(walk(path_to_alignments), (None, None, []))[2]]
+    # snp_detection_dataset.dataset_construction(filenames)
+    
+    negative_samples.negative_samples_dataset(rw_data.read_excel_file(r"data\results\RBPs_Data_v05.xlsx"), keywords)
 
 
 if __name__ == "__main__":
