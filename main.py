@@ -82,7 +82,7 @@ def main():
     # filenames = [f"{path_to_alignments}\{filename}" for filename in next(walk(path_to_alignments), (None, None, []))[2]]
     # snp_detection_dataset.dataset_construction(filenames)
     
-    negative_samples.negative_samples_dataset(rw_data.read_excel_file(r"data\results\RBPs_Data_v05.xlsx"), keywords)
+    # negative_samples.negative_samples_dataset(rw_data.read_excel_file(r"data\results\RBPs_Data_v05.xlsx"), keywords)
 
 
 if __name__ == "__main__":
