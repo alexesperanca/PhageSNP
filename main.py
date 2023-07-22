@@ -83,6 +83,9 @@ def main():
     # snp_detection_dataset.dataset_construction(filenames)
     
     # negative_samples.negative_samples_dataset(rw_data.read_excel_file(r"data\results\RBPs_Data_v05.xlsx"), keywords)
+    
+    reversed_seqs = data_analysis.reverse_sequences(rw_data.read_txt_file(r"data\results\negative_samples.txt"))
+    rw_data.save_text_alignments(reversed_seqs, r"data\results\negative_samples.txt")
 
 
 if __name__ == "__main__":
