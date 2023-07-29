@@ -1,0 +1,93 @@
+import pyrodigal
+import joblib
+import pickle
+import numpy as np
+from Bio.SeqFeature import SeqFeature, FeatureLocation
+from Bio.SeqRecord import SeqRecord
+from Bio.Seq import Seq
+from sklearn.feature_extraction.text import CountVectorizer
+
+
+def rbp_sequences(genome_sequence: str) -> dict:
+    """Method to predict all the sequences present in a genome.
+
+    Args:
+        genome_sequence (str): Genome to predict the RBP sequences.
+
+    Returns:
+        dict: Position, sequence, and prediction obtained
+    """
+    # Get the gene sequences
+    gene_sequences = get_gene_sequences(genome_sequence)
+
+    # Load the model
+    with open(r"models\Logistic Regression.pkl", "rb") as file:
+        model = pickle.load(file)
+
+    # Load the CountVectorizer model
+    with open(r"models\count_vectorizer_model.pkl", "rb") as file:
+        loaded_vectorizer = pickle.load(file)
+
+    # Get each sequence prediction
+    outputs = {"1": "Tail Fiber", "2": "Tail Spike", "0": "No Classification"}
+    features = extract_feature_matrix(list(gene_sequences.values()), loaded_vectorizer)
+    predictions = model.predict(features)
+    idx = 0
+    res = {}
+    for key, sequence in gene_sequences.items():
+        prediction = predictions[idx]
+        res[key] = (sequence, outputs[prediction])
+        idx += 1
+    return res
+
+
+def get_gene_sequences(genome_sequence: str) -> dict:
+    """Extract the gene sequences from the inputted genome.
+
+    Args:
+        genome_sequence (str): Inputted genome to extract the gene sequences.
+
+    Returns:
+        dict: Position, strand, and gene sequence.
+    """
+    record = SeqRecord(Seq(genome_sequence))
+    orf_finder = pyrodigal.OrfFinder()
+    orf_finder.train(bytes(genome_sequence))
+    genes = orf_finder.find_genes(bytes(genome_sequence))
+    res = {}
+    for pred in genes:
+        location = SeqFeature(
+            FeatureLocation(pred.begin - 1, pred.end, strand=pred.strand), type="CDS"
+        )
+        gene_seq = location.extract(record).seq
+        res[(pred.begin, pred.end, pred.strand)] = str(gene_seq)
+    return res
+
+
+def extract_feature_matrix(sequences: list, cv_obj: CountVectorizer) -> np.ndarray:
+    """Method to extract the feature matrix of each s passed.
+
+    Args:
+        sequence (list): Sequences to predict.
+        cv_obj (CountVectorizer): CountVectorizer object created when training the model.
+
+    Returns:
+        np.ndarray: Feature matrix of the sequences.
+    """
+    kmers_list = [" ".join(kmers(sequence, 6)) for sequence in sequences]
+    return cv_obj.transform(kmers_list).toarray()
+
+
+def kmers(sequence: str, size: int = 6) -> list:
+    """Method to extract the kmers from the sequence using the inputted size.
+
+    Args:
+        sequence (str): Sequence to extract the kmers from.
+        size (int, optional): Size of each kmer. Defaults to 6.
+
+    Returns:
+        list: List of kmers in the sequence.
+    """
+    return [
+        sequence[pos : pos + size].lower() for pos in range(len(sequence) - size + 1)
+    ]
