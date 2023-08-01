@@ -1,5 +1,4 @@
 import pyrodigal
-import joblib
 import pickle
 import numpy as np
 from Bio.SeqFeature import SeqFeature, FeatureLocation
@@ -36,7 +35,8 @@ def rbp_sequences(genome_sequence: str) -> dict:
     res = {}
     for key, sequence in gene_sequences.items():
         prediction = predictions[idx]
-        res[key] = (sequence, outputs[prediction])
+        if prediction != "0":
+            res[key] = (sequence, outputs[prediction])
         idx += 1
     return res
 
@@ -52,15 +52,15 @@ def get_gene_sequences(genome_sequence: str) -> dict:
     """
     record = SeqRecord(Seq(genome_sequence))
     orf_finder = pyrodigal.OrfFinder()
-    orf_finder.train(bytes(genome_sequence))
-    genes = orf_finder.find_genes(bytes(genome_sequence))
+    orf_finder.train(bytes(genome_sequence, "utf-8"))
+    genes = orf_finder.find_genes(bytes(genome_sequence, "utf-8"))
     res = {}
     for pred in genes:
         location = SeqFeature(
             FeatureLocation(pred.begin - 1, pred.end, strand=pred.strand), type="CDS"
         )
         gene_seq = location.extract(record).seq
-        res[(pred.begin, pred.end, pred.strand)] = str(gene_seq)
+        res[(pred.begin - 1, pred.end, pred.strand)] = str(gene_seq)
     return res
 
 
