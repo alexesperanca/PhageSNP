@@ -136,7 +136,7 @@ class SupervisedModelOptimization:
             model_estimator = DecisionTreeClassifier()
             params = None
         elif method == "SVC":
-            model_estimator = SVC(kernel="linear")
+            model_estimator = SVC()
             # Linear probably the best kernel, since it is presumed the relations of the data are linear
             params = [{"kernel": ["linear", "poly", "rbf", "sigmoid"]}]
         elif method == "Random Forest":
