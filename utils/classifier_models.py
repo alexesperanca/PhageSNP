@@ -106,7 +106,7 @@ class SupervisedModelOptimization:
         method="Linear Regression",
         cross_val: int = 5,
         n_iter: int = 10,
-        error_metric: str = "accuracy",
+        error_metric: str = "f1",
         estimators: list = [],
     ) -> "SupervisedModelOptimization":
         """Model fit of the chosen one by tuning the best possible hyperparameters in a classification problem. If no several parameters introduced, we fit the respective model.
@@ -115,7 +115,7 @@ class SupervisedModelOptimization:
             chosen_model (str, optional): Model chosen to perform the data predictions. Defaults to "Logistic Regression".
             cross_val (int, optional):  Cross-validation splitting value. Defaults to 5.
             n_iter (int, optional):  Number of iterations to run the RandomizedSearchCV. Defaults to 10.
-            error_metric (str, optional):  Error metric to evaluate the model performance. Defaults to "accuracy".
+            error_metric (str, optional):  Error metric to evaluate the model performance. Defaults to "f1".
 
         Returns:
             SupervisedModelOptimization: Fitted model.
