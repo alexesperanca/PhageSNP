@@ -98,7 +98,7 @@ def main():
     # reversed_seqs = data_analysis.reverse_sequences(rw_data.read_txt_file(r"data\results\negative_samples.txt"))
     # rw_data.save_text_alignments(reversed_seqs, r"data\results\negative_samples.txt")
     
-    snp_scoring.sequence_snps("AAACTAGGACTACGGGAGC", positive_samples)
+    snp_scoring.sequence_snps("AAACTAGGACTACGGGAGCAA", positive_samples)
 
 if __name__ == "__main__":
     main()

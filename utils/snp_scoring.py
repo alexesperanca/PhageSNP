@@ -1,7 +1,9 @@
 import re, operator, os
 from minineedle import needle
 from Bio import AlignIO
+from Bio.Seq import Seq
 from subprocess import PIPE, Popen
+from utils.matrice_scores import SnpMatricesScores
 
 
 # Files
@@ -43,12 +45,15 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
             continue
         
         # Score parameters
-        snp_scores = get_snp_scores()
+        snp_scores = get_snp_scores(ref_seq, sequences_dict.values(), idx)
         res[idx] = snp_scores
     return res
 
 
-def get_snp_scores():
+def get_snp_scores(sequence: str, cluster: list, position: int):
+    test = SnpMatricesScores(Seq(sequence), cluster, position)
+    print(test.blosum_scores())
+    print(test.gonnet_score())
     return
 
 
