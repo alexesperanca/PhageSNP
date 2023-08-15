@@ -86,7 +86,7 @@ def main():
 
     # labeling_v02.homology_tagging(dna_seqs, json_data)
 
-    positive_samples = rw_data.read_txt_file("./data/results/positive_samples.txt")
+    # positive_samples = rw_data.read_txt_file("./data/results/positive_samples.txt")
     # clustering.clustering(r"data\clustering\clusters.clstr", positive_samples)
 
     # path_to_alignments = r"data\alignments"
@@ -97,8 +97,9 @@ def main():
 
     # reversed_seqs = data_analysis.reverse_sequences(rw_data.read_txt_file(r"data\results\negative_samples.txt"))
     # rw_data.save_text_alignments(reversed_seqs, r"data\results\negative_samples.txt")
-    
-    snp_scoring.sequence_snps("AAACTAGGACTACGGGAGCAA", positive_samples)
+
+    print(snp_scoring.sequence_snps("AAACTAGGACTACGGGAGCAA"))
+
 
 if __name__ == "__main__":
     main()

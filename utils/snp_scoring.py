@@ -4,7 +4,7 @@ from Bio import AlignIO
 from Bio.Seq import Seq
 from subprocess import PIPE, Popen
 from utils.matrice_scores import SnpMatricesScores
-
+from utils.rw_data import read_txt_file
 
 # Files
 CLUSTAL_EXE_PATH = r"dependencies\clustal-omega-1.2.2\clustalo.exe"
@@ -25,24 +25,44 @@ W4 = 7.5
 W5 = 5
 
 # Score Weights
-S1 = 30
-S2 = 30
+S1 = 35
+S2 = 35
 S3 = 20
 S4 = 10
 
 
-def sequence_snps(sequence: str, samples: dict):
+def sequence_snps(sequence: str) -> dict:
+    """Method that obtain the best cluster to insert the given sequence.
+    Hereon, an alignment of the complete cluster is performed.
+    Finally, its extracted all the Single-Nucleotide Polymorphism (SNP) encountered within the alignment and respective substitution score.
+
+    Args:
+        sequence (str): Sequence for analysis.
+
+    Returns:
+        dict: Position and score of the SNP.
+    """
+    samples = read_txt_file("./data/results/positive_samples.txt")
     cluster = get_best_cluster(sequence, samples)
-    seqs_to_align = {sample_id: samples[sample_id] for sample_id in cluster} | {
-        "Input_Sequence": sequence
-    }
+    seqs_to_align = {
+        sample_id: fix_sequence_size(samples[sample_id]) for sample_id in cluster
+    } | {"Input_Sequence": fix_sequence_size(sequence)}
     perform_alignment(seqs_to_align)
     alignment = read_alignment()
     snps = extract_sequence_snps("Input_Sequence", alignment)
-    return
+    return snps
 
 
 def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
+    """Identification of the Single-Nucleotide Polymorphism (SNP) in the sequence of the accession ID after alignment with the sequences cluster alignment provided.
+
+    Args:
+        accession_id (str): Accession ID of the sequence inputted.
+        sequences (dict): Sequences cluster alignment.
+
+    Returns:
+        dict: SNPs positions and relative impact score.
+    """
     res = {}
     sequences_dict = sequences.copy()
     ref_seq = sequences_dict.pop(accession_id)
@@ -59,24 +79,54 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
 
         # Score parameters
         snp_scores = get_snp_scores(ref_seq, sequences_dict.values(), idx)
-        res[idx] = snp_scores
+
+        # Get the real position of the SNP
+        number_removed = ref_seq[:idx].count("-")
+        res[idx - number_removed] = snp_scores
     return res
 
 
-def get_snp_scores(sequence: str, cluster: list, position: int):
+def get_snp_scores(sequence: str, cluster: list, position: int) -> float:
     """Method that obtains all the matrices scores from the SnpMatricesScores class.
     Here we consider BLOSUM and PAM matrices as the most trustworthy due to their worldwide usage and different values of sequence proximity.
     GONNET matrix is mostly used for evolutionary long distances, being based on PAM250 who behaves similarly.
     The higher the BLOSUM matrix or the lower the PAM matrix, more closely related the sequences should be -> Better for the tool in question.
 
     Args:
-        sequence (str): _description_
-        cluster (list): _description_
-        position (int): _description_
+        sequence (str): Inputted aligned sequence.
+        cluster (list): Cluster aligned sequences.
+        position (int): Single-Nucleotide Polymorphism (SNP) position.
+
+    Returns:
+        float: Final SNP score.
     """
     snp = SnpMatricesScores(Seq(sequence), cluster, position)
-    print(snp.get_all_scores())
-    return
+    blosum_scores = snp.blosum_scores()
+    pam_scores = snp.pam_scores()
+    gonnet_score = snp.gonnet_score()
+    nuc44_score = snp.nuc44_score()
+
+    weight_list = [W5, W4, W3, W2, W1]
+
+    # Get BLOSUM final score
+    blosum_score = 0
+    for idx, blosum in enumerate(blosum_scores.keys()):
+        blosum_score += blosum_scores[blosum] * weight_list[idx]
+    blosum_score /= sum(weight_list)
+
+    # Get PAM final score
+    pam_score = 0
+    for idx, pam in enumerate(pam_scores.keys()):
+        pam_score += pam_scores[pam] * weight_list[idx]
+    pam_score /= sum(weight_list)
+
+    # Calculate final value
+    return (
+        (S1 * blosum_score)
+        + (S2 * pam_score)
+        + (S3 * nuc44_score)
+        + (S4 * gonnet_score)
+    ) / (S1 + S2 + S3 + S4)
 
 
 def get_best_cluster(sequence: str, samples: dict) -> list:
@@ -223,3 +273,20 @@ def run_cmd(command: str):
     stderr = stderr.decode("utf-8")
     print(stdout)
     print(stderr)
+
+
+def fix_sequence_size(sequence: str) -> str:
+    """Method to fix the sequence size if not a valid divisor of 3.
+
+    Args:
+        sequence (str): Sequence to fix.
+
+    Returns:
+        str: Fixed sequence.
+    """
+    rest = len(sequence) % 3
+    if rest != 0:
+        value = 3 - rest
+        for _ in range(value):
+            sequence += "N"
+    return sequence

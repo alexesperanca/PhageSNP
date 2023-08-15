@@ -29,7 +29,7 @@ class SnpMatricesScores:
 
         # Variables
         self.blosum_matrices = [45, 50, 62, 80, 90]
-        self.pam_matrices = [10, 120, 160, 200, 250]
+        self.pam_matrices = [250, 200, 160, 120, 10]
 
         # Construct further variables for the aa substitution analysis
         self._construct_protein_variables()
@@ -88,7 +88,7 @@ class SnpMatricesScores:
         """
         res = {}
         for blosum_matrice in self.blosum_matrices:
-            res[f"Blosum{str(blosum_matrice)}"] = self._get_blosum_score(blosum_matrice)
+            res[f"BLOSUM{str(blosum_matrice)}"] = self._get_blosum_score(blosum_matrice)
         return res
 
     def _get_pam_score(self, pam_matrix: str) -> int:
