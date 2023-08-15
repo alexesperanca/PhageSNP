@@ -17,6 +17,19 @@ DEFAULT_THRESHOLD = 30
 MINIMUM_HETER_THRESHOLD = 40
 MAXIMUM_HETER_THRESHOLD = 60
 
+# Matrix Weights
+W1 = 50
+W2 = 25
+W3 = 12.5
+W4 = 7.5
+W5 = 5
+
+# Score Weights
+S1 = 30
+S2 = 30
+S3 = 20
+S4 = 10
+
 
 def sequence_snps(sequence: str, samples: dict):
     cluster = get_best_cluster(sequence, samples)
@@ -43,7 +56,7 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
             or nucleotide == "-"
         ):
             continue
-        
+
         # Score parameters
         snp_scores = get_snp_scores(ref_seq, sequences_dict.values(), idx)
         res[idx] = snp_scores
@@ -51,9 +64,18 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
 
 
 def get_snp_scores(sequence: str, cluster: list, position: int):
-    test = SnpMatricesScores(Seq(sequence), cluster, position)
-    print(test.blosum_scores())
-    print(test.gonnet_score())
+    """Method that obtains all the matrices scores from the SnpMatricesScores class.
+    Here we consider BLOSUM and PAM matrices as the most trustworthy due to their worldwide usage and different values of sequence proximity.
+    GONNET matrix is mostly used for evolutionary long distances, being based on PAM250 who behaves similarly.
+    The higher the BLOSUM matrix or the lower the PAM matrix, more closely related the sequences should be -> Better for the tool in question.
+
+    Args:
+        sequence (str): _description_
+        cluster (list): _description_
+        position (int): _description_
+    """
+    snp = SnpMatricesScores(Seq(sequence), cluster, position)
+    print(snp.get_all_scores())
     return
 
 
