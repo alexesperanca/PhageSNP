@@ -32,7 +32,17 @@ class SnpMatricesScores:
         self.pam_matrices = [250, 200, 160, 120, 10]
 
         # Construct further variables for the aa substitution analysis
-        self._construct_protein_variables()
+        self._construct_variables()
+
+    def get_details(self) -> dict:
+        """Method to obtain the details of the nucleotide and amino acid substitution.
+
+        Returns:
+            dict: Substitutions.
+        """
+        nucleotide_subs = f"{self.most_recurrent_nucleotide} -> {self.nucleotide}"
+        aa_subs = f"{self.most_common_aa} -> {self.aa}"
+        return {"Nucleotide": nucleotide_subs, "Amino Acid": aa_subs}
 
     def get_all_scores(self) -> dict:
         """Method to obtain all the matrices substitution scores.
@@ -51,13 +61,8 @@ class SnpMatricesScores:
         Returns:
             float: NUC44 matrix substitution value.
         """
-        nucleotide = self.sequence[self.position]
-        cluster_nucleotides = list(map(lambda x: x[self.position], self.cluster))
-        occurence_count = Counter(cluster_nucleotides)
-        most_recurrent_nucleotide = occurence_count.most_common(1)[0][0]
-
         df = pd.read_csv(f"{MATRICES_FOLDER_PATH}\\nuc44.csv", header=0, index_col=0)
-        return df.at[nucleotide, most_recurrent_nucleotide]
+        return df.at[self.nucleotide, self.most_recurrent_nucleotide]
 
     def gonnet_score(self) -> float:
         """Method to extract the GONNET matrix substitution value.
@@ -139,11 +144,18 @@ class SnpMatricesScores:
         )
         return protein[max(protein_pos, 0)]
 
-    def _construct_protein_variables(self):
-        """Method to construct the protein variables important for the analysis of the amino acid substitution.
+    def _construct_variables(self):
+        """Method to construct the protein variables important for the analysis of the nucleotide and amino acid substitution.
         Used to avoid repetitions in variable creation and package calling.
         """
-        self.cluster_aas = list(map(lambda x: self._get_snp_aa(x), self.cluster))
-        occurence_count = Counter(self.cluster_aas)
+        # DNA
+        self.nucleotide = self.sequence[self.position]
+        cluster_nucleotides = list(map(lambda x: x[self.position], self.cluster))
+        occurence_count = Counter(cluster_nucleotides)
+        self.most_recurrent_nucleotide = occurence_count.most_common(1)[0][0]
+
+        # Protein
+        cluster_aas = list(map(lambda x: self._get_snp_aa(x), self.cluster))
+        occurence_count = Counter(cluster_aas)
         self.most_common_aa = occurence_count.most_common(1)[0][0]
         self.aa = self._get_snp_aa(self.sequence)

@@ -1,10 +1,12 @@
-import pyrodigal
-import pickle
+import pyrodigal, pickle, warnings
 import numpy as np
 from Bio.SeqFeature import SeqFeature, FeatureLocation
 from Bio.SeqRecord import SeqRecord
 from Bio.Seq import Seq
 from sklearn.feature_extraction.text import CountVectorizer
+
+
+warnings.filterwarnings("ignore")
 
 
 def rbp_sequences(genome_sequence: str) -> dict:

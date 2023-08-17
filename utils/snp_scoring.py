@@ -61,7 +61,7 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
         sequences (dict): Sequences cluster alignment.
 
     Returns:
-        dict: SNPs positions and relative impact score.
+        dict: SNPs positions and substitutions details.
     """
     res = {}
     sequences_dict = sequences.copy()
@@ -78,15 +78,15 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
             continue
 
         # Score parameters
-        snp_scores = get_snp_scores(ref_seq, sequences_dict.values(), idx)
+        snp_details = get_snp_scores(ref_seq, sequences_dict.values(), idx)
 
         # Get the real position of the SNP
         number_removed = ref_seq[:idx].count("-")
-        res[idx - number_removed] = snp_scores
+        res[idx - number_removed] = snp_details
     return res
 
 
-def get_snp_scores(sequence: str, cluster: list, position: int) -> float:
+def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
     """Method that obtains all the matrices scores from the SnpMatricesScores class.
     Here we consider BLOSUM and PAM matrices as the most trustworthy due to their worldwide usage and different values of sequence proximity.
     GONNET matrix is mostly used for evolutionary long distances, being based on PAM250 who behaves similarly.
@@ -98,7 +98,7 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> float:
         position (int): Single-Nucleotide Polymorphism (SNP) position.
 
     Returns:
-        float: Final SNP score.
+        tuple: Final SNP score and substitutions details.
     """
     snp = SnpMatricesScores(Seq(sequence), cluster, position)
     blosum_scores = snp.blosum_scores()
@@ -121,12 +121,13 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> float:
     pam_score /= sum(weight_list)
 
     # Calculate final value
-    return (
+    final_score = (
         (S1 * blosum_score)
         + (S2 * pam_score)
         + (S3 * nuc44_score)
         + (S4 * gonnet_score)
     ) / (S1 + S2 + S3 + S4)
+    return (final_score, snp.get_details())
 
 
 def get_best_cluster(sequence: str, samples: dict) -> list:
@@ -225,7 +226,6 @@ def read_alignment() -> dict:
         dict: Dictionary with the id and sequence aligned.
     """
     alignment = AlignIO.read(open(TEMP_ALIGNMENT), "fasta")
-    print("Alignment length %i" % alignment.get_alignment_length())
     res = {record.id: record.seq for record in alignment}
 
     # Delete the files
@@ -271,8 +271,6 @@ def run_cmd(command: str):
     stdout, stderr = stream.communicate()
     stdout = stdout.decode("utf-8")
     stderr = stderr.decode("utf-8")
-    print(stdout)
-    print(stderr)
 
 
 def fix_sequence_size(sequence: str) -> str:
