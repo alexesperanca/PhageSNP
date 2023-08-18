@@ -17,11 +17,12 @@ def main(input_seq: str, genome_check: bool):
         predictions = predict_rbp_sequences.rbp_sequences(input_seq)
 
     logging.info("Running polymorphisms identification.")
+    filename = display.get_filename()
     for location, data in predictions.items():
         sequence, prediction = data
         snps = snp_scoring.sequence_snps(sequence)
         display.pretty_output(
-            location, prediction, sequence, snps, display.get_filename()
+            location, prediction, sequence, snps, filename
         )
 
 
