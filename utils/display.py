@@ -31,7 +31,8 @@ def pretty_output(
         filename (dict): Filename to write the data.
     """
     snps_string = ""
-    for pos, snp in snps.items():
+    snps_sorted = dict(sorted(snps.items(), key=lambda item: item[1][0]))
+    for pos, snp in snps_sorted.items():
         score, details = snp
         pos_str = assert_size(str(pos), 4)
         score_str = assert_size(str(score), 7)
@@ -95,7 +96,7 @@ def arguments_parser(args: list) -> tuple:
             value = None
 
         if variable == "--g":
-            genome_check = True if value == "True" else False
+            genome_check = True if value.lower() == "true" else False
             continue
 
         if variable == "--help":

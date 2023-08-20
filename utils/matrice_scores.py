@@ -29,7 +29,7 @@ class SnpMatricesScores:
 
         # Variables
         self.blosum_matrices = [45, 50, 62, 80, 90]
-        self.pam_matrices = [250, 200, 160, 120, 10]
+        self.pam_matrices = [250, 200, 160, 120, 100]
 
         # Construct further variables for the aa substitution analysis
         self._construct_variables()
@@ -142,6 +142,12 @@ class SnpMatricesScores:
             if int(protein_pos) != math.ceil(protein_pos) and protein_pos >= 0
             else math.ceil(protein_pos)
         )
+        # print(sequence)
+        # print(protein)
+        # print(len(protein), max(protein_pos, 0), self.nucleotide, self.most_recurrent_nucleotide, self.position, len(sequence))
+        # print()
+        if protein_pos >= len(protein):
+            return None
         return protein[max(protein_pos, 0)]
 
     def _construct_variables(self):
@@ -156,6 +162,7 @@ class SnpMatricesScores:
 
         # Protein
         cluster_aas = list(map(lambda x: self._get_snp_aa(x), self.cluster))
-        occurence_count = Counter(cluster_aas)
+        filtered_cluster_aas = list(filter(lambda x: x is not None, cluster_aas))
+        occurence_count = Counter(filtered_cluster_aas)
         self.most_common_aa = occurence_count.most_common(1)[0][0]
         self.aa = self._get_snp_aa(self.sequence)

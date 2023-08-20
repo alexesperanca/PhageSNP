@@ -25,10 +25,10 @@ W4 = 7.5
 W5 = 5
 
 # Score Weights
-S1 = 35
-S2 = 35
+S1 = 37.5
+S2 = 37.5
 S3 = 20
-S4 = 10
+S4 = 5
 
 
 def sequence_snps(sequence: str) -> dict:
@@ -80,6 +80,9 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
         # Score parameters
         snp_details = get_snp_scores(ref_seq, sequences_dict.values(), idx)
 
+        if not snp_details:
+            continue
+
         # Get the real position of the SNP
         number_removed = ref_seq[:idx].count("-")
         res[idx - number_removed] = snp_details
@@ -127,7 +130,12 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
         + (S3 * nuc44_score)
         + (S4 * gonnet_score)
     ) / (S1 + S2 + S3 + S4)
-    return (final_score, snp.get_details())
+
+    # If positive or neutral score, ignore
+    if final_score >= 0:
+        return
+
+    return (float("{:.4f}".format(final_score)), snp.get_details())
 
 
 def get_best_cluster(sequence: str, samples: dict) -> list:
