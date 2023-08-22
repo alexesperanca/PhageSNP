@@ -22,7 +22,7 @@ def rbp_sequences(genome_sequence: str) -> dict:
     gene_sequences = get_gene_sequences(genome_sequence)
 
     # Load the model
-    with open(r"models\Logistic Regression.pkl", "rb") as file:
+    with open(r"models\Logistic Regression Model.pkl", "rb") as file:
         model = pickle.load(file)
 
     # Load the CountVectorizer model

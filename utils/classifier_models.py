@@ -74,9 +74,9 @@ class SupervisedModelOptimization:
             tuple: Metrics between the predicted and real values of Y.
         """
         accuracy = accuracy_score(y_test, y_predicted)
-        precision = precision_score(y_test, y_predicted, average="weighted")
-        recall = recall_score(y_test, y_predicted, average="weighted")
-        f1 = f1_score(y_test, y_predicted, average="weighted")
+        precision = precision_score(y_test, y_predicted, average="micro")
+        recall = recall_score(y_test, y_predicted, average="micro")
+        f1 = f1_score(y_test, y_predicted, average="micro")
         return accuracy, precision, recall, f1
 
     def split_data(
