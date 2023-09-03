@@ -145,8 +145,6 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
     for idx, vtml in enumerate(vtml_scores.keys()):
         vtml_score += vtml_scores[vtml] * three_weight_list[idx]
     vtml_score /= sum(three_weight_list)
-    print("LIST:", vtml_scores)
-    print("SCORE:", vtml_score)
 
     # Calculate final value
     final_score = (

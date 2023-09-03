@@ -148,10 +148,6 @@ class SnpMatricesScores:
         df = pd.read_csv(
             f"{MATRICES_FOLDER_PATH}\{vtml_matrix}.csv", header=0, index_col=0
         )
-        print("-------")
-        print(self.aa)
-        print(self.most_common_aa)
-        print(df.at[self.aa, self.most_common_aa])
         return df.at[self.aa, self.most_common_aa]
 
     def _get_pfasum_score(self, pfasum_matrix: str) -> int:
