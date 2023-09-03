@@ -1,0 +1,2 @@
+'SVC.pkl' filter=lfs diff=lfs merge=lfs -text
+models/SVC.pkl filter=lfs diff=lfs merge=lfs -text
