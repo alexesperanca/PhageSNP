@@ -28,13 +28,12 @@ W7 = 30
 W8 = 20
 
 # Score Weights
-S1 = 37.5
-S2 = 37.5
-S3 = 20
-S4 = 5
+S1 = 20
+S2 = 15
+S3 = 5
 
 
-def sequence_snps(sequence: str, threshold: float) -> dict:
+def sequence_snps(sequence: str, threshold: float, matrices: dict) -> dict:
     """Method that obtain the best cluster to insert the given sequence.
     Hereon, an alignment of the complete cluster is performed.
     Finally, its extracted all the Single-Nucleotide Polymorphism (SNP) encountered within the alignment and respective substitution score.
@@ -42,6 +41,7 @@ def sequence_snps(sequence: str, threshold: float) -> dict:
     Args:
         sequence (str): Sequence for analysis.
         threshold (float): Threshold value for the selection of candidate polymorphisms.
+        matrices (dict): All df matrices loaded.
 
     Returns:
         dict: Position and score of the SNP.
@@ -57,16 +57,17 @@ def sequence_snps(sequence: str, threshold: float) -> dict:
     } | {"Input_Sequence": fix_sequence_size(sequence)}
     perform_alignment(seqs_to_align)
     alignment = read_alignment()
-    snps = extract_sequence_snps("Input_Sequence", alignment)
+    snps = extract_sequence_snps("Input_Sequence", alignment, matrices)
     return snps
 
 
-def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
+def extract_sequence_snps(accession_id: str, sequences: dict, matrices: dict) -> dict:
     """Identification of the Single-Nucleotide Polymorphism (SNP) in the sequence of the accession ID after alignment with the sequences cluster alignment provided.
 
     Args:
         accession_id (str): Accession ID of the sequence inputted.
         sequences (dict): Sequences cluster alignment.
+        matrices (dict): All df matrices loaded.
 
     Returns:
         dict: SNPs positions and substitutions details.
@@ -86,7 +87,7 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
             continue
 
         # Score parameters
-        snp_details = get_snp_scores(ref_seq, sequences_dict.values(), idx)
+        snp_details = get_snp_scores(ref_seq, sequences_dict.values(), idx, matrices)
 
         if not snp_details:
             continue
@@ -97,7 +98,7 @@ def extract_sequence_snps(accession_id: str, sequences: dict) -> dict:
     return res
 
 
-def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
+def get_snp_scores(sequence: str, cluster: list, position: int, matrices: dict) -> tuple:
     """Method that obtains all the matrices scores from the SnpMatricesScores class.
     Here we consider BLOSUM and PAM matrices as the most trustworthy due to their worldwide usage and different values of sequence proximity.
     GONNET matrix is mostly used for evolutionary long distances, being based on PAM250 who behaves similarly.
@@ -107,11 +108,12 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
         sequence (str): Inputted aligned sequence.
         cluster (list): Cluster aligned sequences.
         position (int): Single-Nucleotide Polymorphism (SNP) position.
+        matrices (dict): All df matrices loaded.
 
     Returns:
         tuple: Final SNP score and substitutions details.
     """
-    snp = SnpMatricesScores(Seq(sequence), cluster, position)
+    snp = SnpMatricesScores(Seq(sequence), cluster, position, matrices)
     blosum_scores = snp.blosum_scores()
     pam_scores = snp.pam_scores()
     pfasum_scores = snp.pfasum_scores()
@@ -149,10 +151,12 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
     # Calculate final value
     final_score = (
         (S1 * blosum_score)
-        + (S2 * pam_score)
-        + (S3 * nuc44_score)
-        + (S4 * gonnet_score)
-    ) / (S1 + S2 + S3 + S4)
+        + (S1 * pam_score)
+        + (S1 * pfasum_score)
+        + (S1 * vtml_score)
+        + (S2 * nuc44_score)
+        + (S3 * gonnet_score)
+    ) / 100
 
     # If positive or neutral score, ignore
     if final_score >= 0:

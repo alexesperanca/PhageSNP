@@ -68,7 +68,7 @@ def get_filename() -> str:
         return "data/output/output.txt"
 
     last_filename = filenames[-1]
-    value_str = last_filename.split("output")[1]
+    value_str = last_filename.split("output")[-1]
     if "_" in value_str:
         value = int(value_str.split(".")[0].split("_")[1]) + 1
         return f"data/output/output_{str(value)}.txt"

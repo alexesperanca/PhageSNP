@@ -1,12 +1,8 @@
 import math
 import blosum as bl
-import pandas as pd
 import numpy as np
 from Bio.Seq import Seq
 from collections import Counter
-
-
-MATRICES_FOLDER_PATH = "data\matrices"
 
 
 class SnpMatricesScores:
@@ -14,18 +10,20 @@ class SnpMatricesScores:
     Here we consider BLOSUM, PAM, GONNET, and NUC44 matrices.
     """
 
-    def __init__(self, sequence: Seq, cluster: list[Seq], position: int):
+    def __init__(self, sequence: Seq, cluster: list[Seq], position: int, matrices: dict):
         """Initialization method of the class SnpMatricesScores.
 
         Args:
             sequence (Seq): Main sequence.
             cluster (list[Seq]): Cluster of aligned sequences.
             position (int): Single-Nucleotide Polymorphism position.
+            matrices (dict): All df matrices loaded.
         """
         # Arguments
         self.sequence = sequence
         self.cluster = cluster
         self.position = position
+        self.matrices = matrices
 
         # Variables
         self.blosum_matrices = [45, 50, 62, 80, 90]
@@ -63,7 +61,7 @@ class SnpMatricesScores:
         Returns:
             float: NUC44 matrix substitution value.
         """
-        df = pd.read_csv(f"{MATRICES_FOLDER_PATH}\\nuc44.csv", header=0, index_col=0)
+        df = self.matrices["nuc44"]
         return df.at[self.nucleotide, self.most_recurrent_nucleotide]
 
     def gonnet_score(self) -> float:
@@ -72,7 +70,7 @@ class SnpMatricesScores:
         Returns:
             float: GONNET matrix substitution value.
         """
-        df = pd.read_csv(f"{MATRICES_FOLDER_PATH}\gonnet.csv", header=0, index_col=0)
+        df = self.matrices["gonnet"]
         return df.at[self.aa, self.most_common_aa]
 
     def pam_scores(self) -> dict:
@@ -131,9 +129,7 @@ class SnpMatricesScores:
         Returns:
             int: PAM substitution value.
         """
-        df = pd.read_csv(
-            f"{MATRICES_FOLDER_PATH}\{pam_matrix}.csv", header=0, index_col=0
-        )
+        df = self.matrices[pam_matrix]
         return df.at[self.aa, self.most_common_aa]
 
     def _get_vtml_score(self, vtml_matrix: str) -> int:
@@ -145,9 +141,7 @@ class SnpMatricesScores:
         Returns:
             int: VTML substitution value.
         """
-        df = pd.read_csv(
-            f"{MATRICES_FOLDER_PATH}\{vtml_matrix}.csv", header=0, index_col=0
-        )
+        df = self.matrices[vtml_matrix]
         return df.at[self.aa, self.most_common_aa]
 
     def _get_pfasum_score(self, pfasum_matrix: str) -> int:
@@ -159,9 +153,7 @@ class SnpMatricesScores:
         Returns:
             int: PFASUM substitution value.
         """
-        df = pd.read_csv(
-            f"{MATRICES_FOLDER_PATH}\{pfasum_matrix}.csv", header=0, index_col=0
-        )
+        df = self.matrices[pfasum_matrix]
         value = df.at[self.aa, self.most_common_aa]
         if np.isnan(value):
             value = df.at[self.most_common_aa, self.aa]
