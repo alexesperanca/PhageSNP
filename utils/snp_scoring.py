@@ -13,16 +13,19 @@ CLUSTERS_FILE = r"data\clustering\clusters.clstr"
 TEMP_ALIGNMENT = r"data\temp_align.fasta"
 
 # Thresholds for alignments
-DEFAULT_THRESHOLD = 30
-MINIMUM_HETER_THRESHOLD = 40
-MAXIMUM_HETER_THRESHOLD = 60
+DEFAULT_THRESHOLD = 40
 
-# Matrix Weights
+# Matrix Weights for 5 submatrices
 W1 = 50
 W2 = 25
 W3 = 12.5
 W4 = 7.5
 W5 = 5
+
+# Matrix Weights for 3 submatrices
+W6 = 50
+W7 = 30
+W8 = 20
 
 # Score Weights
 S1 = 37.5
@@ -31,17 +34,22 @@ S3 = 20
 S4 = 5
 
 
-def sequence_snps(sequence: str) -> dict:
+def sequence_snps(sequence: str, threshold: float) -> dict:
     """Method that obtain the best cluster to insert the given sequence.
     Hereon, an alignment of the complete cluster is performed.
     Finally, its extracted all the Single-Nucleotide Polymorphism (SNP) encountered within the alignment and respective substitution score.
 
     Args:
         sequence (str): Sequence for analysis.
+        threshold (float): Threshold value for the selection of candidate polymorphisms.
 
     Returns:
         dict: Position and score of the SNP.
     """
+    global DEFAULT_THRESHOLD
+    if threshold:
+        DEFAULT_THRESHOLD = threshold
+
     samples = read_txt_file("./data/results/positive_samples.txt")
     cluster = get_best_cluster(sequence, samples)
     seqs_to_align = {
@@ -106,22 +114,39 @@ def get_snp_scores(sequence: str, cluster: list, position: int) -> tuple:
     snp = SnpMatricesScores(Seq(sequence), cluster, position)
     blosum_scores = snp.blosum_scores()
     pam_scores = snp.pam_scores()
+    pfasum_scores = snp.pfasum_scores()
+    vtml_scores = snp.vtml_scores()
     gonnet_score = snp.gonnet_score()
     nuc44_score = snp.nuc44_score()
 
-    weight_list = [W5, W4, W3, W2, W1]
+    five_weight_list = [W5, W4, W3, W2, W1]
+    three_weight_list = [W8, W7, W6]
 
     # Get BLOSUM final score
     blosum_score = 0
     for idx, blosum in enumerate(blosum_scores.keys()):
-        blosum_score += blosum_scores[blosum] * weight_list[idx]
-    blosum_score /= sum(weight_list)
+        blosum_score += blosum_scores[blosum] * five_weight_list[idx]
+    blosum_score /= sum(five_weight_list)
 
     # Get PAM final score
     pam_score = 0
     for idx, pam in enumerate(pam_scores.keys()):
-        pam_score += pam_scores[pam] * weight_list[idx]
-    pam_score /= sum(weight_list)
+        pam_score += pam_scores[pam] * five_weight_list[idx]
+    pam_score /= sum(five_weight_list)
+
+    # Get PFASUM final score
+    pfasum_score = 0
+    for idx, pfasum in enumerate(pfasum_scores.keys()):
+        pfasum_score += pfasum_scores[pfasum] * three_weight_list[idx]
+    pfasum_score /= sum(three_weight_list)
+
+    # Get VTML final score
+    vtml_score = 0
+    for idx, vtml in enumerate(vtml_scores.keys()):
+        vtml_score += vtml_scores[vtml] * three_weight_list[idx]
+    vtml_score /= sum(three_weight_list)
+    print("LIST:", vtml_scores)
+    print("SCORE:", vtml_score)
 
     # Calculate final value
     final_score = (

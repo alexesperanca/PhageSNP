@@ -1,9 +1,9 @@
 import math
 import blosum as bl
 import pandas as pd
+import numpy as np
 from Bio.Seq import Seq
 from collections import Counter
-from Bio.Align import substitution_matrices
 
 
 MATRICES_FOLDER_PATH = "data\matrices"
@@ -30,6 +30,8 @@ class SnpMatricesScores:
         # Variables
         self.blosum_matrices = [45, 50, 62, 80, 90]
         self.pam_matrices = [250, 200, 160, 120, 100]
+        self.pfasum_matrices = [31, 43, 60]
+        self.vtml_matrices = [160, 80, 20]
 
         # Construct further variables for the aa substitution analysis
         self._construct_variables()
@@ -50,7 +52,7 @@ class SnpMatricesScores:
         Returns:
             dict: Matrices substitution scores.
         """
-        res = self.blosum_scores() | self.pam_scores()
+        res = self.blosum_scores() | self.pam_scores() | self.pfasum_scores() | self.vtml_scores()
         res["GONNET"] = self.gonnet_score()
         res["NUC44"] = self.nuc44_score()
         return res
@@ -85,6 +87,30 @@ class SnpMatricesScores:
             res[pam_matrix] = self._get_pam_score(pam_matrix)
         return res
 
+    def pfasum_scores(self) -> dict:
+        """Method to extract all the PFASUM matrices substitution values.
+
+        Returns:
+            dict: PFASUM matrices substitution values.
+        """
+        res = {}
+        for pfasum_value in self.pfasum_matrices:
+            pfasum_matrix = f"PFASUM{str(pfasum_value)}"
+            res[pfasum_matrix] = self._get_pfasum_score(pfasum_matrix)
+        return res
+
+    def vtml_scores(self) -> dict:
+        """Method to extract all the VTML matrices substitution values.
+
+        Returns:
+            dict: VTML matrices substitution values.
+        """
+        res = {}
+        for vtml_value in self.vtml_matrices:
+            vtml_matrix = f"VTML{str(vtml_value)}"
+            res[vtml_matrix] = self._get_vtml_score(vtml_matrix)
+        return res
+
     def blosum_scores(self) -> dict:
         """Method to obtain each blosum matrix substitution value.
 
@@ -109,6 +135,41 @@ class SnpMatricesScores:
             f"{MATRICES_FOLDER_PATH}\{pam_matrix}.csv", header=0, index_col=0
         )
         return df.at[self.aa, self.most_common_aa]
+
+    def _get_vtml_score(self, vtml_matrix: str) -> int:
+        """Method to extract the substitution amino acid value of the VTML matrix inputted.
+
+        Args:
+            vtml_matrix (str): VTML matrix.
+
+        Returns:
+            int: VTML substitution value.
+        """
+        df = pd.read_csv(
+            f"{MATRICES_FOLDER_PATH}\{vtml_matrix}.csv", header=0, index_col=0
+        )
+        print("-------")
+        print(self.aa)
+        print(self.most_common_aa)
+        print(df.at[self.aa, self.most_common_aa])
+        return df.at[self.aa, self.most_common_aa]
+
+    def _get_pfasum_score(self, pfasum_matrix: str) -> int:
+        """Method to extract the substitution amino acid value of the PFASUM matrix inputted.
+
+        Args:
+            pfasum_matrix (str): PFASUM matrix.
+
+        Returns:
+            int: PFASUM substitution value.
+        """
+        df = pd.read_csv(
+            f"{MATRICES_FOLDER_PATH}\{pfasum_matrix}.csv", header=0, index_col=0
+        )
+        value = df.at[self.aa, self.most_common_aa]
+        if np.isnan(value):
+            value = df.at[self.most_common_aa, self.aa]
+        return value
 
     def _get_blosum_score(self, blosum_matrix: int) -> int:
         """Method to obtain the blosum matrix value of the given substitution.
@@ -142,10 +203,7 @@ class SnpMatricesScores:
             if int(protein_pos) != math.ceil(protein_pos) and protein_pos >= 0
             else math.ceil(protein_pos)
         )
-        # print(sequence)
-        # print(protein)
-        # print(len(protein), max(protein_pos, 0), self.nucleotide, self.most_recurrent_nucleotide, self.position, len(sequence))
-        # print()
+
         if protein_pos >= len(protein):
             return None
         return protein[max(protein_pos, 0)]

@@ -9,20 +9,20 @@ from sklearn.feature_extraction.text import CountVectorizer
 warnings.filterwarnings("ignore")
 
 
-def rbp_sequences(genome_sequence: str) -> dict:
+def rbp_sequences(genome_sequence: str) -> tuple:
     """Method to predict all the sequences present in a genome.
 
     Args:
         genome_sequence (str): Genome to predict the RBP sequences.
 
     Returns:
-        dict: Position, sequence, and prediction obtained
+        tuple: Dictionary of the position, sequence, and prediction obtained. Beyond that, returns the number of analyzed ORFs.
     """
     # Get the gene sequences
     gene_sequences = get_gene_sequences(genome_sequence)
 
     # Load the model
-    with open(r"models\Logistic Regression Model.pkl", "rb") as file:
+    with open(r"models\SVC.pkl", "rb") as file:
         model = pickle.load(file)
 
     # Load the CountVectorizer model
@@ -31,16 +31,17 @@ def rbp_sequences(genome_sequence: str) -> dict:
 
     # Get each sequence prediction
     outputs = {"1": "Tail Fiber", "2": "Tail Spike", "0": "No Classification"}
-    features = extract_feature_matrix(list(gene_sequences.values()), loaded_vectorizer)
+    features = extract_feature_matrix(list(gene_sequences.values()), loaded_vectorizer, kmer_size=5)
     predictions = model.predict(features)
     idx = 0
     res = {}
+    print(len(predictions), predictions[0:10])
     for key, sequence in gene_sequences.items():
         prediction = predictions[idx]
         if prediction != "0":
             res[key] = (sequence, outputs[prediction])
         idx += 1
-    return res
+    return res, len(predictions)
 
 
 def get_gene_sequences(genome_sequence: str) -> dict:
@@ -66,30 +67,31 @@ def get_gene_sequences(genome_sequence: str) -> dict:
     return res
 
 
-def extract_feature_matrix(sequences: list, cv_obj: CountVectorizer) -> np.ndarray:
+def extract_feature_matrix(sequences: list, cv_obj: CountVectorizer, kmer_size: int = 6) -> np.ndarray:
     """Method to extract the feature matrix of each s passed.
 
     Args:
         sequence (list): Sequences to predict.
         cv_obj (CountVectorizer): CountVectorizer object created when training the model.
+        kmer_size (int, optional): Size of each kmer. Defaults to 6.
 
     Returns:
         np.ndarray: Feature matrix of the sequences.
     """
-    kmers_list = [" ".join(kmers(sequence, 6)) for sequence in sequences]
+    kmers_list = [" ".join(kmers(sequence, kmer_size)) for sequence in sequences]
     return cv_obj.transform(kmers_list).toarray()
 
 
-def kmers(sequence: str, size: int = 6) -> list:
-    """Method to extract the kmers from the sequence using the inputted size.
+def kmers(sequence: str, kmer_size: int = 6) -> list:
+    """Method to extract the kmers from the sequence using the inputted kmer_size.
 
     Args:
         sequence (str): Sequence to extract the kmers from.
-        size (int, optional): Size of each kmer. Defaults to 6.
+        kmer_size (int, optional): Size of each kmer. Defaults to 6.
 
     Returns:
         list: List of kmers in the sequence.
     """
     return [
-        sequence[pos : pos + size].lower() for pos in range(len(sequence) - size + 1)
+        sequence[pos : pos + kmer_size].lower() for pos in range(len(sequence) - kmer_size + 1)
     ]

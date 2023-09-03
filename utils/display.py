@@ -13,7 +13,8 @@ Defaults to "--g False".
 Parameters:
     --seq: Sequence string.
     --file: File path to the complete sequence. It requires the full file path and only string representation inside of it.
-    --g: Parameter to check if we are analyzing a complete genome or only a sequence to uncover polymorphisms.
+    --g: Parameter to check if we are analyzing a complete genome or only a sequence to uncover polymorphisms. True if genome, False otherwise.
+    --t: Parameter that defines the threshold of alternative allele threshold. Higher values will reduce the number of candidate single-nucleotide polymorphisms. Therefore, we recommend to mantain it between 40 and 60.
 
 Use only one of the mentioned parameters according to your preference. Other parameters will be ignored."""
 
@@ -82,13 +83,14 @@ def arguments_parser(args: list) -> tuple:
         args (list): Arguments.
 
     Returns:
-        tuple: Genome string and genome verification boolean.
+        tuple: Genome string, genome verification boolean, and SNP threshold.
     """
-    possible_variables = ["--seq", "--file", "--g"]
+    possible_variables = ["--seq", "--file", "--g", "--t"]
     variables = list(filter(lambda x: "--" in x, args[1:]))
     values = list(filter(lambda x: x not in variables, args[1:]))
     final_var, final_value = (None, None)
     genome_check = False
+    threshold = None
     for idx, variable in enumerate(variables):
         try:
             value = values[idx]
@@ -104,6 +106,15 @@ def arguments_parser(args: list) -> tuple:
             print(HELP_MSG)
             sys.exit(1)
 
+        if variable == "--t":
+            try:
+                threshold = float(value)
+            except:
+                logging.warning(
+                    f"'{value}' not valid, use only numeric values. Using the default value of 40."
+                )
+            continue
+
         # Ignore if invalid variable
         if variable not in possible_variables:
             logging.warning(f"'{variable}' not valid, ignoring...")
@@ -117,7 +128,7 @@ def arguments_parser(args: list) -> tuple:
 
     if final_var == "--seq":
         verify_genome_seq(final_value)
-        return final_value, genome_check
+        return final_value, genome_check, threshold
 
     try:
         with open(final_value, "r") as f:
@@ -126,8 +137,10 @@ def arguments_parser(args: list) -> tuple:
         logging.error(e)
         sys.exit(1)
 
+    # Remove new lines if exist
+    sequence = sequence.replace("\n", "")
     verify_genome_seq(sequence)
-    return sequence, genome_check
+    return sequence, genome_check, threshold
 
 
 def verify_genome_seq(sequence: str):
