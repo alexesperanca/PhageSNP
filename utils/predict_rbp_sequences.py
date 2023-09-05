@@ -35,7 +35,6 @@ def rbp_sequences(genome_sequence: str) -> tuple:
     predictions = model.predict(features)
     idx = 0
     res = {}
-    print(len(predictions), predictions[0:10])
     for key, sequence in gene_sequences.items():
         prediction = predictions[idx]
         if prediction != "0":

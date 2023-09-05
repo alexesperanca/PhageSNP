@@ -1,4 +1,4 @@
-import math
+import math, copy
 import blosum as bl
 import numpy as np
 from Bio.Seq import Seq
@@ -41,7 +41,7 @@ class SnpMatricesScores:
             dict: Substitutions.
         """
         nucleotide_subs = f"{self.most_recurrent_nucleotide} -> {self.nucleotide}"
-        aa_subs = f"{self.most_common_aa} -> {self.aa}"
+        aa_subs = f"{self.modified_aa} -> {self.aa}"
         return {"Nucleotide": nucleotide_subs, "Amino Acid": aa_subs}
 
     def get_all_scores(self) -> dict:
@@ -71,7 +71,7 @@ class SnpMatricesScores:
             float: GONNET matrix substitution value.
         """
         df = self.matrices["gonnet"]
-        return df.at[self.aa, self.most_common_aa]
+        return df.at[self.aa, self.modified_aa]
 
     def pam_scores(self) -> dict:
         """Method to extract all the PAM matrices substitution values.
@@ -130,7 +130,7 @@ class SnpMatricesScores:
             int: PAM substitution value.
         """
         df = self.matrices[pam_matrix]
-        return df.at[self.aa, self.most_common_aa]
+        return df.at[self.aa, self.modified_aa]
 
     def _get_vtml_score(self, vtml_matrix: str) -> int:
         """Method to extract the substitution amino acid value of the VTML matrix inputted.
@@ -142,7 +142,7 @@ class SnpMatricesScores:
             int: VTML substitution value.
         """
         df = self.matrices[vtml_matrix]
-        return df.at[self.aa, self.most_common_aa]
+        return df.at[self.aa, self.modified_aa]
 
     def _get_pfasum_score(self, pfasum_matrix: str) -> int:
         """Method to extract the substitution amino acid value of the PFASUM matrix inputted.
@@ -154,9 +154,9 @@ class SnpMatricesScores:
             int: PFASUM substitution value.
         """
         df = self.matrices[pfasum_matrix]
-        value = df.at[self.aa, self.most_common_aa]
+        value = df.at[self.aa, self.modified_aa]
         if np.isnan(value):
-            value = df.at[self.most_common_aa, self.aa]
+            value = df.at[self.modified_aa, self.aa]
         return value
 
     def _get_blosum_score(self, blosum_matrix: int) -> int:
@@ -169,7 +169,7 @@ class SnpMatricesScores:
             int: Blosum substitution value.
         """
         matrix = bl.BLOSUM(blosum_matrix)
-        return matrix[self.most_common_aa][self.aa]
+        return matrix[self.modified_aa][self.aa]
 
     def _get_snp_aa(self, sequence: Seq) -> str:
         """Extract the altered amino acid of the DNA sequence polymorphism.
@@ -207,8 +207,7 @@ class SnpMatricesScores:
         self.most_recurrent_nucleotide = occurence_count.most_common(1)[0][0]
 
         # Protein
-        cluster_aas = list(map(lambda x: self._get_snp_aa(x), self.cluster))
-        filtered_cluster_aas = list(filter(lambda x: x is not None, cluster_aas))
-        occurence_count = Counter(filtered_cluster_aas)
-        self.most_common_aa = occurence_count.most_common(1)[0][0]
+        seq_without_snp = copy.deepcopy(self.sequence)
+        seq_without_snp = seq_without_snp[:self.position] + self.most_recurrent_nucleotide + seq_without_snp[self.position + 1:]
+        self.modified_aa = self._get_snp_aa(seq_without_snp)
         self.aa = self._get_snp_aa(self.sequence)

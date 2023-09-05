@@ -14,7 +14,7 @@ Parameters:
     --seq: Sequence string.
     --file: File path to the complete sequence. It requires the full file path and only string representation inside of it.
     --g: Parameter to check if we are analyzing a complete genome or only a sequence to uncover polymorphisms. True if genome, False otherwise.
-    --t: Parameter that defines the threshold of alternative allele threshold. Higher values will reduce the number of candidate single-nucleotide polymorphisms. Therefore, we recommend to mantain it between 40 and 60.
+    --t: Parameter that defines the threshold of alternative allele threshold. Higher values will reduce the number of candidate single-nucleotide polymorphisms. Therefore, we recommend to mantain it between 40 and 60. The default value is 40.
 
 Use only one of the mentioned parameters according to your preference. Other parameters will be ignored."""
 
