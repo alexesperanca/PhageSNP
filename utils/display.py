@@ -1,4 +1,4 @@
-import sys, logging, glob
+import sys, logging, glob, os
 
 logging.basicConfig(level=logging.DEBUG, format="%(levelname)s: %(message)s")
 
@@ -17,6 +17,8 @@ Parameters:
     --t: Parameter that defines the threshold of alternative allele threshold. Higher values will reduce the number of candidate single-nucleotide polymorphisms. Therefore, we recommend to mantain it between 40 and 60. The default value is 40.
 
 Use only one of the mentioned parameters according to your preference. Other parameters will be ignored."""
+
+DOWNLOAD_FOLDER = os.path.join(os.getenv("USERPROFILE"), "Downloads")
 
 
 def pretty_output(
@@ -63,17 +65,17 @@ def get_filename() -> str:
     Returns:
         str: Filename.
     """
-    filenames = [file for file in glob.glob("data/output/output*.txt")]
+    filenames = [file for file in glob.glob(f"{DOWNLOAD_FOLDER}/output*.txt")]
     if not filenames:
-        return "data/output/output.txt"
+        return f"{DOWNLOAD_FOLDER}/output.txt"
 
     last_filename = filenames[-1]
     value_str = last_filename.split("output")[-1]
     if "_" in value_str:
         value = int(value_str.split(".")[0].split("_")[1]) + 1
-        return f"data/output/output_{str(value)}.txt"
+        return f"{DOWNLOAD_FOLDER}/output_{str(value)}.txt"
     else:
-        return "data/output/output_1.txt"
+        return f"{DOWNLOAD_FOLDER}/output_1.txt"
 
 
 def arguments_parser(args: list) -> tuple:

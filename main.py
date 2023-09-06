@@ -44,9 +44,11 @@ def main(input_seq: str, genome_check: bool, threshold: float):
         threshold (float): Threshold value for the selection of candidate polymorphisms.
     """
     predictions = {"No Details": (input_seq, "No Classification")}
+    logging.info("Running Receptor Binding Protein sequences extraction.")
     if genome_check:
-        logging.info("Running Receptor Binding Protein sequences extraction.")
         predictions, _ = predict_rbp_sequences.rbp_sequences(input_seq)
+    else:
+        predictions = predict_rbp_sequences.predict_sequence(input_seq)
 
     logging.info("Running polymorphisms identification.")
     matrices_df = _load_matrices()

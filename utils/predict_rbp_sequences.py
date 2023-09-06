@@ -8,6 +8,8 @@ from sklearn.feature_extraction.text import CountVectorizer
 
 warnings.filterwarnings("ignore")
 
+OUTPUTS = {"1": "Tail Fiber", "2": "Tail Spike", "0": "No Classification"}
+
 
 def rbp_sequences(genome_sequence: str) -> tuple:
     """Method to predict all the sequences present in a genome.
@@ -21,6 +23,47 @@ def rbp_sequences(genome_sequence: str) -> tuple:
     # Get the gene sequences
     gene_sequences = get_gene_sequences(genome_sequence)
 
+    # Load models
+    model, loaded_vectorizer = load_models()
+
+    # Get each sequence prediction
+    features = extract_feature_matrix(
+        list(gene_sequences.values()), loaded_vectorizer, kmer_size=5
+    )
+    predictions = model.predict(features)
+    idx = 0
+    res = {}
+    for key, sequence in gene_sequences.items():
+        prediction = predictions[idx]
+        if prediction != "0":
+            res[key] = (sequence, OUTPUTS[prediction])
+        idx += 1
+    return res, len(predictions)
+
+
+def predict_sequence(sequence: str) -> list:
+    """Method to predict an unique sequence.
+
+    Args:
+        sequence (str): Input sequence.
+
+    Returns:
+        list: Prediction.
+    """
+    # Load models
+    model, loaded_vectorizer = load_models()
+
+    features = extract_feature_matrix([sequence], loaded_vectorizer, kmer_size=5)
+    predictions = model.predict(features)
+    return {(0, len(sequence), 1): (sequence, OUTPUTS[predictions[0]])}
+
+
+def load_models() -> object:
+    """Method to load the SVC model and Vectorizer for the ML prediction.
+
+    Returns:
+        object: SVC model and Vectorizer object
+    """
     # Load the model
     with open(r"models\SVC.pkl", "rb") as file:
         model = pickle.load(file)
@@ -29,18 +72,7 @@ def rbp_sequences(genome_sequence: str) -> tuple:
     with open(r"models\count_vectorizer_model.pkl", "rb") as file:
         loaded_vectorizer = pickle.load(file)
 
-    # Get each sequence prediction
-    outputs = {"1": "Tail Fiber", "2": "Tail Spike", "0": "No Classification"}
-    features = extract_feature_matrix(list(gene_sequences.values()), loaded_vectorizer, kmer_size=5)
-    predictions = model.predict(features)
-    idx = 0
-    res = {}
-    for key, sequence in gene_sequences.items():
-        prediction = predictions[idx]
-        if prediction != "0":
-            res[key] = (sequence, outputs[prediction])
-        idx += 1
-    return res, len(predictions)
+    return model, loaded_vectorizer
 
 
 def get_gene_sequences(genome_sequence: str) -> dict:
@@ -66,7 +98,9 @@ def get_gene_sequences(genome_sequence: str) -> dict:
     return res
 
 
-def extract_feature_matrix(sequences: list, cv_obj: CountVectorizer, kmer_size: int = 6) -> np.ndarray:
+def extract_feature_matrix(
+    sequences: list, cv_obj: CountVectorizer, kmer_size: int = 6
+) -> np.ndarray:
     """Method to extract the feature matrix of each s passed.
 
     Args:
@@ -92,5 +126,6 @@ def kmers(sequence: str, kmer_size: int = 6) -> list:
         list: List of kmers in the sequence.
     """
     return [
-        sequence[pos : pos + kmer_size].lower() for pos in range(len(sequence) - kmer_size + 1)
+        sequence[pos : pos + kmer_size].lower()
+        for pos in range(len(sequence) - kmer_size + 1)
     ]
