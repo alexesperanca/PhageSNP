@@ -12,8 +12,12 @@ TEMP_FILE_PATH = r"data\temp.txt"
 CLUSTERS_FILE = r"data\clustering\clusters.clstr"
 TEMP_ALIGNMENT = r"data\temp_align.fasta"
 
-# Thresholds for alignments
+# Threshold for alignments
 DEFAULT_THRESHOLD = 40
+
+# Threshold for scoring
+MAX_SCORING_THRESHOLD = 1
+MIN_SCORING_THRESHOLD = -4
 
 # Matrix Weights for 5 submatrices
 W1 = 50
@@ -158,8 +162,8 @@ def get_snp_scores(sequence: str, cluster: list, position: int, matrices: dict) 
         + (S3 * gonnet_score)
     ) / 100
 
-    # If positive or neutral score, ignore
-    if final_score >= 0:
+    # If greater than the threshold, ignore
+    if final_score >= MAX_SCORING_THRESHOLD or final_score <= MIN_SCORING_THRESHOLD:
         return
 
     return (float("{:.4f}".format(final_score)), snp.get_details())
