@@ -21,9 +21,7 @@ Use only one of the mentioned parameters according to your preference. Other par
 DOWNLOAD_FOLDER = os.path.join(os.getenv("USERPROFILE"), "Downloads")
 
 
-def pretty_output(
-    location: tuple, prediction: str, sequence: str, snps: dict, filename: str
-):
+def pretty_output(location: tuple, prediction: str, sequence: str, snps: dict):
     """Method to create an output file with a pretty demonstration.
 
     Args:
@@ -31,7 +29,6 @@ def pretty_output(
         prediction (str): Sequence prediction.
         sequence (str): Sequence.
         snps (dict): SNPs details.
-        filename (dict): Filename to write the data.
     """
     snps_string = ""
     snps_sorted = dict(sorted(snps.items(), key=lambda item: item[1][0]))
@@ -47,7 +44,11 @@ Classification: {prediction}  ||  Position: {location}\n
 Sequence:\n{sequence}\n
 Predictions:\n{snps_string}"""
 
-    with open(filename, "a") as file:
+    i = 1
+    while os.path.exists(f"{DOWNLOAD_FOLDER}/output_{i}.txt"):
+        i += 1
+
+    with open(f"{DOWNLOAD_FOLDER}/output_{i}.txt", "w") as file:
         file.write(data)
 
 
@@ -57,25 +58,6 @@ def assert_size(value: str, final_size: int):
     for _ in range(to_add):
         value += " "
     return value
-
-
-def get_filename() -> str:
-    """Method to obtain a valid filename to the output file.
-
-    Returns:
-        str: Filename.
-    """
-    filenames = [file for file in glob.glob(f"{DOWNLOAD_FOLDER}/output*.txt")]
-    if not filenames:
-        return f"{DOWNLOAD_FOLDER}/output.txt"
-
-    last_filename = filenames[-1]
-    value_str = last_filename.split("output")[-1]
-    if "_" in value_str:
-        value = int(value_str.split(".")[0].split("_")[1]) + 1
-        return f"{DOWNLOAD_FOLDER}/output_{str(value)}.txt"
-    else:
-        return f"{DOWNLOAD_FOLDER}/output_1.txt"
 
 
 def arguments_parser(args: list) -> tuple:

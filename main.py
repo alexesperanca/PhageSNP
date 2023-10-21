@@ -52,11 +52,10 @@ def main(input_seq: str, genome_check: bool, threshold: float):
 
     logging.info("Running polymorphisms identification.")
     matrices_df = _load_matrices()
-    filename = display.get_filename()
     for location, data in predictions.items():
         sequence, prediction = data
         snps = snp_scoring.sequence_snps(sequence, threshold, matrices_df)
-        display.pretty_output(location, prediction, sequence, snps, filename)
+        display.pretty_output(location, prediction, sequence, snps)
 
 
 if __name__ == "__main__":
