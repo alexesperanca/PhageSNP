@@ -6,7 +6,6 @@ Sequence:
 ATGGTTAACTCAATGTTTGGAGGGGACTTAGACCCTTATGAAAAATCATTAAACTATGAATATCCTTATCATCCTAGTGGTAATCCTAAACACATAGATGTAAGTGAGATAGATAATTTAACATTAGCTGATTATGGATGGTCACCGGATGCAGTTAAAGCATATATGTTCGGTATTGTAGTTCAAAATCCTGATACAGGACAGCCTATGGGTGACGAGTTCTATAACCATATATTGGAAAGAGCGGTAGGTAAAGCTGAAAGAGCATTAGATATATCTATACTACCTGACACTCAACATGAGATGAGAGATTATCATGAGACAGAGTTTAATAGTTACATGTTTGTACATGCTTACAGAAAACCTATATTACAGGTAGAGAACTTACAGCTACAGTTTAATGGTAGACCTATATATAAATACCCTGCTAACTGGTGGAAAGTAGAGCATCTAGCAGGACATGTTCAATTATTCCCTACAGCACTTATGCAAACAGGACAATCAATGTCATACGATGCAGTATTCAATGGATACCCTCAATTAGCAGGTGTATACCCACCATCAGGAGCAACATTTGCACCTCAAATGATACGATTAGAATATGTATCAGGTATGCTTCCACGTAAAAAAGCAGGAAGAAATAAACCTTGGGAAATGCCTCCTGAGTTAGAACAATTAGTTATAAAATATGCATTGAAAGAAATATACCAAGTATGGGGTAACTTAATCATTGGTGCCGGTATTGCTAATAAAACATTAGAAGTAGACGGTATTACAGAGACAATAGGTACTACTCAATCAGCTATGTATGGTGGAGCTAGTGCTCAGATACTTCAAATAAATGAAGATATAAAAGAACTATTAGATGGTTTAAGAGCTTACTTTGGATATAATATGATAGGATTATAA
 
 Predictions:
-	Position: 562  || Score: -7.015  || Substitutions: G -> C, * -> S
 	Position: 100  || Score: -3.62   || Substitutions: A -> T, E -> V
 	Position: 104  || Score: -1.86   || Substitutions: A -> T, R -> S
 	Position: 292  || Score: -1.69   || Substitutions: T -> C, I -> T
@@ -16,6 +15,13 @@ Predictions:
 	Position: 654  || Score: -0.255  || Substitutions: G -> A, V -> M
 	Position: 483  || Score: -0.22   || Substitutions: T -> C, F -> L
 	Position: 526  || Score: -0.205  || Substitutions: G -> A, S -> N
+	Position: 315  || Score: 0.14    || Substitutions: T -> C, Y -> H
+	Position: 592  || Score: 0.215   || Substitutions: A -> G, Q -> R
+	Position: 656  || Score: 0.34    || Substitutions: A -> G, I -> M
+	Position: 76   || Score: 0.505   || Substitutions: C -> G, T -> S
+	Position: 561  || Score: 0.505   || Substitutions: A -> T, T -> S
+	Position: 117  || Score: 0.56    || Substitutions: A -> T, I -> L
+	Position: 24   || Score: 0.77    || Substitutions: A -> G, N -> D
 
 ------------------------------------------------------
 Classification: Tail Fiber  ||  Position: (77230, 80290, 1)
@@ -33,12 +39,13 @@ Sequence:
 ATGGCTGTTAAATATGATATAGGTAATAATGAGATAGTATTACATTTAAGAGAAGGTAAATATATAACAGGGTTTACAACAGTAGGAGGGTATGATAAGGAGTTAGGACAAGTAAAAGTTAATAGAGAAATCTTACCTGCTTACTTCTTTGATAATTTTGCCTATGAAAGATATTTGTATTATAGTAAACCTGAAGAGGTTATAGAAAATAAAAACTATGTACCACCACAAATCAATGATGATGATGAGGAATCCCAACAAATTACTGTACCTAAAGAACAATATGATAGTTTAAAAGAAGAACTAGAGCTTATGAGAAAACAACAAGAAGCTATGATGGAAATGCTTCAAAAGCTCTTAGGTCAAAAGGGGTAA
 
 Predictions:
-	Position: 7    || Score: -4.32   || Substitutions: G -> T, G -> V
-	Position: 262  || Score: -4.28   || Substitutions: A -> T, N -> I
 	Position: 241  || Score: -1.895  || Substitutions: G -> A, G -> D
 	Position: 82   || Score: -0.995  || Substitutions: C -> T, A -> V
 	Position: 88   || Score: -0.835  || Substitutions: C -> G, A -> G
 	Position: 25   || Score: -0.205  || Substitutions: G -> A, S -> N
+	Position: 9    || Score: 0.055   || Substitutions: C -> A, Q -> K
+	Position: 27   || Score: 0.77    || Substitutions: G -> A, D -> N
+	Position: 237  || Score: 0.77    || Substitutions: A -> G, N -> D
 
 ------------------------------------------------------
 Classification: Tail Fiber  ||  Position: (86934, 88311, 1)
@@ -49,3 +56,5 @@ ATGGCATTAAATTTTACTACAATAACGGAAAACAATGTTATTAGAGACCTGACTACTCAGGTCAATAACATTGGAGAAGA
 Predictions:
 	Position: 1117 || Score: -1.445  || Substitutions: A -> C, K -> T
 	Position: 769  || Score: -0.205  || Substitutions: A -> G, N -> S
+	Position: 1152 || Score: 0.77    || Substitutions: G -> A, D -> N CORRECT
+	Position: 1239 || Score: 0.77    || Substitutions: G -> A, D -> N
