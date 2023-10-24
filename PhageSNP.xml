@@ -1,0 +1,71 @@
+<tool id="PhageSNP" name="PhageSNP" version="0.1.0" python_template_version="3.11.4">
+    <description>
+        Phage Depolymerase Finder
+    </description>
+    <requirements>
+        <requirement type="package" version="1.81">biopython</requirement>
+        <requirement type="package" version="1.2.1">scikit-learn</requirement>
+        <requirement type="package" version="1.23.5">numpy</requirement>
+        <requirement type="package" version="1.5.3">pandas</requirement>
+        <requirement type="package" version="2.0.2">blosum</requirement>
+        <requirement type="package" version="2.3.0">pyrodigal</requirement>
+    </requirements>
+    <command detect_errors="exit_code"><![CDATA[
+        python '$__tool_directory__/main.py' '${input1}' '${input2}' '${input3}'
+    ]]></command>
+    <inputs>
+        <param type="data" name="input1" format="fasta" label="FASTA file" />
+        <param type="button" name="input2" label="Genome analysis boolean" />
+        <param type="text" name="input3" label="Candidate SNPs threshold">
+        </param>
+    </inputs>
+
+    <outputs>
+        <data name="output1" format="txt" from_work_dir="output.txt"
+            label="" />
+    </outputs>
+    <!-- <tests>
+        <test>
+            <param name="input1" value="genbank_file.fasta" />
+            <param name="input2" value="" />
+            <param name="input3" value="" />
+            <output name="output1" file="sequence.gb" />
+        </test>
+    </tests> -->
+    <help><![CDATA[
+	
+========
+PhageDPO
+========
+
+Tool to extract all the Receptor Binding Proteins (RBP) and uncover the inherent polymorphisms from a Staphylococcus phage genome.
+
+It uses sequence homology to cluster similar RBPs sequences and identify existing mutations. 
+
+Hereon, we attribute to each polymorphism a representative score through developed and widely accepted matrices.
+
+The lower the value more impactful this alteration.
+
+**Inputs:**
+
+* FASTA file: File path to the complete sequence. It requires the full file path and only string representation inside of it.
+
+* Genome analysis boolean: Parameter to check if we are analyzing a complete genome or only a sequence to uncover polymorphisms. True if genome, False otherwise.
+
+* Candidate SNPs threshold: Parameter that defines the threshold of alternative allele threshold. Higher values will reduce the number of candidate single-nucleotide polymorphisms. Therefore, we recommend to mantain it between 40 and 60. The default value is 40.
+
+**Outputs:**
+
+The tool outputs an TXT file detailing all the found Receptor Binding Proteins within the sequence (if applied), and the inherent single-nucleotide polymorphisms with the respective impact score.
+
+**Requirements:**
+	
+* Biopython
+* Sklearn
+* Numpy
+* Pandas
+* Blosum
+* Pyrodigal
+
+    ]]></help>
+</tool>
