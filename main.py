@@ -1,8 +1,9 @@
-import sys, logging, time
+import sys, logging, time, os
 import pandas as pd
 from utils import predict_rbp_sequences, snp_scoring, display
 
 logging.basicConfig(level=logging.DEBUG, format="%(levelname)s: %(message)s")
+DOWNLOAD_FOLDER = os.path.join(os.getenv("USERPROFILE"), "Downloads")
 MATRICES_FOLDER_PATH = "data\matrices"
 MATRICES = (
     "gonnet",
@@ -52,10 +53,17 @@ def main(input_seq: str, genome_check: bool, threshold: float):
 
     logging.info("Running polymorphisms identification.")
     matrices_df = _load_matrices()
+    
+    # Get filename
+    i = 1
+    while os.path.exists(f"{DOWNLOAD_FOLDER}/output_{i}.txt"):
+        i += 1
+    filename = f"{DOWNLOAD_FOLDER}/output_{i}.txt"
+
     for location, data in predictions.items():
         sequence, prediction = data
         snps = snp_scoring.sequence_snps(sequence, threshold, matrices_df)
-        display.pretty_output(location, prediction, sequence, snps)
+        display.pretty_output(location, prediction, sequence, snps, filename)
 
 
 if __name__ == "__main__":

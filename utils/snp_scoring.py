@@ -1,6 +1,5 @@
 import re, operator, os
-from minineedle import needle
-from Bio import AlignIO
+from Bio import AlignIO, pairwise2
 from Bio.Seq import Seq
 from subprocess import PIPE, Popen
 from utils.matrice_scores import SnpMatricesScores
@@ -11,6 +10,7 @@ CLUSTAL_EXE_PATH = r"dependencies\clustal-omega-1.2.2\clustalo.exe"
 TEMP_FILE_PATH = r"data\temp.txt"
 CLUSTERS_FILE = r"data\clustering\clusters.clstr"
 TEMP_ALIGNMENT = r"data\temp_align.fasta"
+POSITIVE_SAMPLES_PATH = r"./data/results/positive_samples.txt"
 
 # Threshold for alignments
 DEFAULT_THRESHOLD = 40
@@ -54,7 +54,7 @@ def sequence_snps(sequence: str, threshold: float, matrices: dict) -> dict:
     if threshold:
         DEFAULT_THRESHOLD = threshold
 
-    samples = read_txt_file("./data/results/positive_samples.txt")
+    samples = read_txt_file(POSITIVE_SAMPLES_PATH)
     cluster = get_best_cluster(sequence, samples)
     seqs_to_align = {
         sample_id: fix_sequence_size(samples[sample_id]) for sample_id in cluster
@@ -185,12 +185,10 @@ def get_best_cluster(sequence: str, samples: dict) -> list:
         _, main_seq_id = data
         main_seq = samples[main_seq_id]
 
-        # Use global alignment to verify which cluster should the sequence be inserted to
-        alignment = needle.NeedlemanWunsch(main_seq, sequence)
-        alignment.align()
-
-        # Get the score
-        scores[cluster_number] = alignment.get_score()
+        # Get the global alignment score
+        scores[cluster_number] = pairwise2.align.globalms(
+            main_seq, sequence, 1, -1, -1, -1, score_only=True
+        )
 
     # Get the best cluster
     best_cluster_number = max(scores.items(), key=operator.itemgetter(1))[0]

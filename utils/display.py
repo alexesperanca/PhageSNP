@@ -1,4 +1,4 @@
-import sys, logging, glob, os
+import sys, logging, os
 
 logging.basicConfig(level=logging.DEBUG, format="%(levelname)s: %(message)s")
 
@@ -18,10 +18,8 @@ Parameters:
 
 Use only one of the mentioned parameters according to your preference. Other parameters will be ignored."""
 
-DOWNLOAD_FOLDER = os.path.join(os.getenv("USERPROFILE"), "Downloads")
 
-
-def pretty_output(location: tuple, prediction: str, sequence: str, snps: dict):
+def pretty_output(location: tuple, prediction: str, sequence: str, snps: dict, filename: str):
     """Method to create an output file with a pretty demonstration.
 
     Args:
@@ -29,6 +27,7 @@ def pretty_output(location: tuple, prediction: str, sequence: str, snps: dict):
         prediction (str): Sequence prediction.
         sequence (str): Sequence.
         snps (dict): SNPs details.
+        filename (str): Filename to write the TXT content.
     """
     snps_string = ""
     snps_sorted = dict(sorted(snps.items(), key=lambda item: item[1][0]))
@@ -44,11 +43,7 @@ Classification: {prediction}  ||  Position: {location}\n
 Sequence:\n{sequence}\n
 Predictions:\n{snps_string}"""
 
-    i = 1
-    while os.path.exists(f"{DOWNLOAD_FOLDER}/output_{i}.txt"):
-        i += 1
-
-    with open(f"{DOWNLOAD_FOLDER}/output_{i}.txt", "w") as file:
+    with open(filename, "a") as file:
         file.write(data)
 
 
