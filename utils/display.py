@@ -19,7 +19,9 @@ Parameters:
 Use only one of the mentioned parameters according to your preference. Other parameters will be ignored."""
 
 
-def pretty_output(location: tuple, prediction: str, sequence: str, snps: dict, filename: str):
+def pretty_output(
+    location: tuple, prediction: str, sequence: str, snps: dict, filename: str
+):
     """Method to create an output file with a pretty demonstration.
 
     Args:
@@ -92,6 +94,13 @@ def arguments_parser(args: list) -> tuple:
                 logging.warning(
                     f"'{value}' not valid, use only numeric values. Using the default value of 40."
                 )
+
+            # Verify threshold value
+            if threshold < 40 or threshold > 60:
+                logging.warning(
+                    f"'{value}' not valid, the value should range between 40 and 60."
+                )
+                sys.exit(1)
             continue
 
         # Ignore if invalid variable
